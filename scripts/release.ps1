@@ -89,7 +89,7 @@ Write-Host "Servidor: ~/$dir/$name (+ latest.json)"
 if (-not $NoGitHub) {
     # git e gh escrevem progresso no stderr: não tratar isso como erro.
     $ErrorActionPreference = 'Continue'
-    git -C $root push origin HEAD 2>&1 | Out-Host
+    cmd /c "git -C `"$root`" push -q origin HEAD 2>&1" | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'git push falhou' }
     $body = "## O que mudou`n`n" + (($Notes | ForEach-Object { "- $_" }) -join "`n") +
         "`n`nAPK assinado com a chave do Clei Server. sha256: ``$hash``"
