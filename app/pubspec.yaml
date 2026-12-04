@@ -1,0 +1,41 @@
+name: clei_mobile
+description: "Clei Server: gerencie seu home-lab pelo celular (SSH, SFTP, Docker e mais, via Tailscale)."
+publish_to: 'none'
+version: 0.1.17+117
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  file_picker: ^13.4.1
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  local_auth: ^3.0.2
+  material_ui: ^1.1.0
+  path_provider: ^2.1.6
+  url_launcher: ^6.3.3
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
+  xterm: ^4.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: CascadiaMono
+      fonts:
+        - asset: assets/fonts/CascadiaMonoPL.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+    - family: FiraCode
+      fonts:
+        - asset: assets/fonts/FiraCode-Regular.ttf
+    - family: Hack
+      fonts:
+        - asset: assets/fonts/Hack-Regular.ttf

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clei Server layouts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0,0&display=block">
+<style>
+/* VOICE: calm, practical, product mock-up
+   IDEA: real Android screens of the app, side by side
+   PICTURE: the phone screens themselves
+   COLOUR and TYPE: app light palette (teal 0D9488), Inter + JetBrains Mono
+   LAYOUT: two columns of phones on mobile, four on wide */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f5,#0f1414);--ink:light-dark(#152020,#e6eeee);--mut:light-dark(#5b6b6b,#94a6a6);--sf:light-dark(#fff,#182020);--sf1:light-dark(#f6f8f8,#1d2727);--bd:light-dark(#dde4e4,#2a3636);--ac:#0D9488;--acbg:light-dark(#dff4f1,#123a36);--acin:light-dark(#0b5f58,#8fe0d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:20px max(4vw,12px) 32px;max-width:1100px;margin:auto}
+h1{font-size:24px;line-height:1.1;margin:0 0 4px;font-weight:600}
+h2{font-size:17px;margin:28px 0 10px;font-weight:600}
+.lead{color:var(--mut);margin:0 0 8px;font-size:14px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(min-width:820px){.g{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ph{background:light-dark(#e4eaea,#0a0f0f);border-radius:18px;padding:6px}
+.sc{background:var(--sf);border-radius:13px;overflow:hidden;height:300px;display:flex;flex-direction:column;border:1px solid var(--bd)}
+.st{height:14px;background:var(--sf)}
+.hd{display:flex;align-items:center;gap:5px;padding:6px 6px 7px;border-bottom:1px solid var(--bd)}
+.ic{width:26px;height:26px;border-radius:8px;background:var(--acbg);color:var(--acin);display:grid;place-items:center;flex:none}
+.ic .m{font-size:17px}
+.tt{flex:1;line-height:1.15;overflow:hidden}
+.tt b{font-weight:600;font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt span{font-size:10.5px;color:var(--mut);white-space:nowrap}
+.m{font-family:'Material Symbols Rounded';font-size:19px;line-height:1;color:var(--mut);flex:none;font-feature-settings:'liga'}
+.nv{display:flex;align-items:center;justify-content:space-around;padding:5px 2px;background:var(--sf1);border-bottom:1px solid var(--bd)}
+.ct{flex:1;padding:10px;display:flex;flex-direction:column;gap:7px}
+.bar{height:9px;border-radius:4px;background:light-dark(#e9eeee,#243030)}
+.card{height:46px;border-radius:8px;border:1px solid var(--bd)}
+.lb{font-size:14px;font-weight:600;margin:8px 0 2px}
+.ds{font-size:12.5px;color:var(--mut);margin:0;line-height:1.4}
+.chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;padding:3px 7px;border-radius:999px;border:1px solid var(--bd);white-space:nowrap}
+.chip .m{font-size:14px}
+.chip.on{background:var(--acbg);color:var(--acin);border-color:var(--ac)}
+.chip.on .m{color:var(--acin)}
+.dot{width:6px;height:6px;border-radius:50%;background:#1D9E75}
+.term{flex:1;padding:8px;font:10.5px/1.6 'JetBrains Mono',monospace;background:var(--sf);overflow:hidden;white-space:nowrap}
+.term i{font-style:normal;color:var(--ac)}
+.keys{display:flex;gap:3px;padding:5px;background:var(--sf1);border-top:1px solid var(--bd);justify-content:space-between}
+.keys span{font-size:10.5px;padding:3px 4px;border-radius:5px;background:var(--sf);border:1px solid var(--bd);display:flex;align-items:center}
+.keys .m{font-size:13px}
+.tabs{display:flex;align-items:center;gap:2px;padding:0 4px;border-bottom:1px solid var(--bd);overflow:hidden}
+.tb{display:flex;align-items:center;gap:3px;font-size:11px;padding:6px 7px;color:var(--mut);border-bottom:2px solid transparent;white-space:nowrap}
+.tb.on{color:var(--ac);border-color:var(--ac);font-weight:600}
+.inf{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--mut);padding:4px 8px;background:var(--sf1);border-bottom:1px solid var(--bd)}
+.row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid var(--bd)}
+.row>div{flex:1;line-height:1.2}
+.row b{font-size:12px;font-weight:500;display:block}
+.row em{font-style:normal;font-size:10px;color:var(--mut)}
+.row.sel{background:var(--acbg)}
+.fi{font-family:'Material Symbols Rounded';font-size:24px;color:#2b7de9;line-height:1}
+.sc{position:relative}
+.fab{position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:12px;background:var(--ac);display:grid;place-items:center}
+.drw{width:78%;background:var(--sf);border-right:1px solid var(--bd);padding:0 8px}
+.dh{font-size:10.5px;color:var(--mut);margin:8px 4px 2px}
+.di{display:flex;align-items:center;gap:7px;font-size:12px;padding:5px 6px;border-radius:8px}
+.di .m{font-size:17px}
+.di.on{background:var(--acbg);color:var(--acin)}.di.on .m{color:var(--acin)}
+.pb{height:4px;border-radius:2px;background:var(--bd);margin:2px 6px}.pb div{height:100%;border-radius:2px;background:var(--ac)}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;font-size:14px}
+.feat ul{margin:4px 0 12px;padding-left:18px}.feat li{margin:2px 0}
+.tag{display:inline-block;font-size:11px;font-weight:600;background:var(--ac);color:#fff;border-radius:6px;padding:1px 7px;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>Cabeçalhos do Clei Server</h1>
+<p class="lead">Escolha uma letra para a tela web e uma para o terminal e responda no chat (ex.: "A + T1"). Dá para misturar ideias.</p>
+
+<h2>Tela web (ex.: Portainer)</h2>
+<div class="g">
+
+<div>
+<div class="ph"><div class="sc"><div class="st"></div>
+<div class="hd"><div class="ic"><span class="m">deployed_code</span></div><div class="tt"><b>Portainer</b><span>homelab:9443</span></div><span class="m">close</span></div>
+<div class="nv"><span class="m">arrow_back</span><span class="m">arrow_forward</span><span class="m">refresh</span><span class="m">desktop_windows</span><span class="m">more_vert</span></div>
+<div class="ct"><div class="bar" style="width:60%"></div><div class="card"></div><div class="card"></div><div class="bar" style="width:80%"></div></div>
+</div></div>
+<p class="lb"><span class="tag">A</span>Sua proposta</p><p class="ds">Ícone e nome com X no topo; navegação numa faixa fina abaixo.</p>
+</div>
+
+<div>
+<div class="ph"><div class="sc"><div class="st"></div>
+<div class="hd"><span class="m">arrow_back</span><div class="ic"><span class="m">deployed_code</span></div><div class="tt"><b>Portainer</b><span>homelab</span></div><span class="m">refresh</span><span class="m">more_vert</span><span class="m">close</span></div>
+<div class="ct"><div class="bar" style="width:60%"></div><div class="card"></div><div class="card"></div><div class="card"></div><div class="bar" style="width:80%"></div></div>
+</div></div>
+<p class="lb"><span class="tag">B</span>Barra única</p><p class="ds">Tudo numa linha; mais espaço para a página. Desktop fica no ⋮.</p>
+</div>
+
+<div>
+<div class="ph"><div class="sc"><div class="st"></div>
+<div class="hd"><div class="ic"><span class="m">deployed_code</span></div><div class="tt"><b>Portainer</b><span>homelab:9443</span></div><span class="m">close</span></div>
+<div class="ct"><div class="bar" style="width:60%"></div><div class="card"></div><div class="card"></div><div class="bar" style="width:80%"></div></div>
+<div class="nv" style="border-top:1px solid var(--bd);border-bottom:0"><span class="m">arrow_back</span><span class="m">arrow_forward</span><span class="m">refresh</span><span class="m">desktop_windows</span><span class="m">more_vert</span></div>
+</div></div>
+<p class="lb"><span class="tag">C</span>Navegação embaixo</p><p class="ds">Botões perto do polegar, como no Chrome do celular.</p>
+</div>
+
+<div>
+<div class="ph"><div class="sc"><div class="st"></div>
+<div class="hd" style="gap:4px;overflow:hidden"><span class="chip on"><span class="m">deployed_code</span>Portainer</span><span class="chip"><span class="m">monitoring</span>Grafana</span><span style="flex:1"></span><span class="m">close</span></div>
+<div class="nv"><span class="m">arrow_back</span><span class="m">arrow_forward</span><span class="m">refresh</span><span class="m">desktop_windows</span><span class="m">more_vert</span></div>
+<div class="ct"><div class="bar" style="width:60%"></div><div class="card"></div><div class="card"></div><div class="bar" style="width:80%"></div></div>
+</div></div>
+<p class="lb"><span class="tag">D</span>Abas de serviços</p><p class="ds">Vários serviços abertos juntos, trocando por abas.</p>
+</div>
+</div>
+
+<h2>Terminal</h2>
+<div class="g">
+
+<div>
+<div class="ph"><div class="sc"><div class="st"></div>
+<div class="hd"><div class="ic"><span class="m">terminal</span></div><div class="tt"><b>homelab</b><span>usuario · SSH</span></div><span class="m">bolt</span><span class="m">content_paste</span><span class="m">close</span></div>
+<div class="nv" style="justify-content:flex-start;gap:4px;padding-left:6px"><span class="chip on"><span class="dot"></span>1</span><span class="chip"><span class="dot"></span>2</span><span class="chip"><span class="m">add</span></span></div>
+<div class="term"><i>usuario@homelab</i>:~$ docker ps<br>CONTAINER  IMAGE<br>a1b2c3     portainer<br>d4e5f6     nginx<br><i>usuario@homelab</i>:~$ ▍</div>
+<div class="keys"><span>Esc</span><span>Ctrl</span><span>Tab</span><span><span class="m">arrow_upward</span></span><span><span class="m">arrow_downward</span></span></div>
+</div></div>
+<p class="lb"><span class="tag">T1</span>Mesmo padrão + abas</p><p class="ds">Cabeçalho igual ao da web; sessões numa faixa abaixo.</p>
+</div>
+
+<div>
+<div class="ph"><div class="sc"><div class="st"></div>
+<div class="hd"><div class="ic"><span class="m">terminal</span></div><div class="tt"><b>homelab ▾</b><span>sessão 1 de 2</span></div><span class="m">bolt</span><span class="m">more_vert</span><span class="m">close</span></div>
+<div class="term"><i>usuario@homelab</i>:~$ docker ps<br>CONTAINER  IMAGE<br>a1b2c3     portainer<br>d4e5f6     nginx<br><br><i>usuario@homelab</i>:~$ ▍</div>
+<div class="keys"><span>Esc</span><span>Ctrl</span><span>Tab</span><span><span class="m">arrow_upward</span></span><span><span class="m">arrow_downward</span></span></div>
+</div></div>
+<p class="lb"><span class="tag">T2</span>Compacto</p><p class="ds">Uma linha só; toque no nome para trocar ou abrir sessões. Mais linhas de terminal.</p>
+</div>
+</div>
+
+<h2>Explorador de arquivos (estilo Explorer, com cabeçalho A)</h2>
+<div class="g">
+
+<div>
+<div class="ph"><div class="sc"><div class="st"></div>
+<div class="hd"><div class="ic"><span class="m">folder</span></div><div class="tt"><b>Arquivos</b><span>/mnt/storage/docker</span></div><span class="m">search</span><span class="m">more_vert</span><span class="m">close</span></div>
+<div class="tabs"><span class="tb on">docker</span><span class="tb">Downloads</span><span class="tb"><span class="m" style="font-size:14px">smartphone</span>Celular</span><span class="m" style="font-size:16px;padding:0 4px">add</span></div>
+<div class="inf"><span class="m" style="font-size:15px">arrow_upward</span>8 pastas · 5 arquivos · 1,2 TB livres</div>
+<div class="row"><span class="fi">folder</span><div><b>portainer</b><em>03/12 18:02 · rwxr-xr-x</em></div></div>
+<div class="row"><span class="fi">folder</span><div><b>nginx</b><em>28/11 09:41 · rwxr-xr-x</em></div></div>
+<div class="row"><span class="fi" style="color:#7a5bd1">description</span><div><b>compose.yml</b><em>02/12 21:10 · 2,4 KB</em></div></div>
+<div class="row"><span class="fi" style="color:#c2620a">folder_zip</span><div><b>backup.tar.gz</b><em>01/12 03:00 · 845 MB</em></div></div>
+<div class="row"><span class="fi" style="color:#2f7d32">image</span><div><b>print.png</b><em>30/11 14:22 · 312 KB</em></div></div>
+<span class="fab"><span class="m" style="color:#fff">add</span></span>
+</div></div>
+<p class="lb"><span class="tag">E1</span>Lista com abas</p><p class="ds">Abas de pastas (deslize para trocar), incluindo uma aba do próprio celular. Linha de info com espaço livre. Botão + para nova pasta, upload ou arquivo.</p>
+</div>
+
+<div>
+<div class="ph"><div class="sc"><div class="st"></div>
+<div class="hd" style="background:var(--acbg)"><span class="m" style="color:var(--acin)">close</span><div class="tt"><b style="color:var(--acin)">3 selecionados</b><span>2,1 MB</span></div><span class="m" style="color:var(--acin)">select_all</span></div>
+<div class="tabs"><span class="tb on">docker</span><span class="tb">Downloads</span></div>
+<div class="row sel"><span class="fi">folder</span><div><b>portainer</b><em>03/12 18:02</em></div><span class="m" style="color:var(--ac)">check_circle</span></div>
+<div class="row"><span class="fi">folder</span><div><b>nginx</b><em>28/11 09:41</em></div></div>
+<div class="row sel"><span class="fi" style="color:#7a5bd1">description</span><div><b>compose.yml</b><em>2,4 KB</em></div><span class="m" style="color:var(--ac)">check_circle</span></div>
+<div class="row sel"><span class="fi" style="color:#2f7d32">image</span><div><b>print.png</b><em>312 KB</em></div><span class="m" style="color:var(--ac)">check_circle</span></div>
+<div style="flex:1"></div>
+<div class="nv" style="border-top:1px solid var(--bd);border-bottom:0"><span class="m">content_copy</span><span class="m">content_cut</span><span class="m">delete</span><span class="m">folder_zip</span><span class="m">share</span><span class="m">more_vert</span></div>
+</div></div>
+<p class="lb"><span class="tag">E2</span>Seleção</p><p class="ds">Barra de ações embaixo: copiar, recortar, apagar, compactar, enviar e mais (propriedades, MD5, abrir com).</p>
+</div>
+
+<div>
+<div class="ph"><div class="sc" style="flex-direction:row"><div class="drw"><div class="st"></div>
+<p class="dh">Favoritos</p>
+<div class="di"><span class="m">star</span>docker</div>
+<div class="di"><span class="m">star</span>/etc/nginx</div>
+<p class="dh">Locais</p>
+<div class="di on"><span class="m">dns</span>homelab</div>
+<div class="di"><span class="m">home</span>Pasta pessoal</div>
+<div class="di"><span class="m">hard_drive</span>/mnt/storage</div>
+<div class="di"><span class="m">smartphone</span>Celular</div>
+<p class="dh">Tarefas</p>
+<div class="di"><span class="m">sync</span>Copiando 2 de 5</div>
+<div class="pb"><div style="width:45%"></div></div>
+</div><div style="flex:1;background:light-dark(#00000033,#00000088)"></div></div></div>
+<p class="lb"><span class="tag">E3</span>Menu lateral</p><p class="ds">Favoritos, locais (servidores e celular) e tarefas rodando em segundo plano com progresso.</p>
+</div>
+
+<div>
+<div class="ph"><div class="sc"><div class="st"></div>
+<div class="hd"><span class="m">arrow_back</span><div class="tt"><b>compose.yml</b><span>/mnt/storage/docker</span></div><span class="m">undo</span><span class="m">search</span><span class="m">save</span></div>
+<div class="term" style="font-size:10px;line-height:1.7"><span style="color:var(--mut)"> 1</span> <i>services</i>:<br><span style="color:var(--mut)"> 2</span>   <i>portainer</i>:<br><span style="color:var(--mut)"> 3</span>     image: portainer/ce<br><span style="color:var(--mut)"> 4</span>     restart: always<br><span style="color:var(--mut)"> 5</span>     <i>ports</i>:<br><span style="color:var(--mut)"> 6</span>       - "9443:9443"<br><span style="color:var(--mut)"> 7</span>     <i>volumes</i>:<br><span style="color:var(--mut)"> 8</span>       - data:/data</div>
+<div class="keys"><span>Tab</span><span>{ }</span><span>:</span><span>-</span><span>"</span><span><span class="m">arrow_upward</span></span></div>
+</div></div>
+<p class="lb"><span class="tag">E4</span>Editor de texto</p><p class="ds">Abre e salva direto no servidor (configs, compose, .env), com números de linha e busca.</p>
+</div>
+</div>
+
+<h2>Recursos do Explorer no Clei Server</h2>
+<div class="feat">
+<div><b>Primeira leva</b>
+<ul><li>Abas de pastas, deslizando</li><li>Aba do celular: copiar entre celular e servidor</li><li>Favoritos e menu lateral</li><li>Editor de texto embutido</li><li>Compactar e extrair zip e tar (rar se tiver unrar no servidor)</li><li>Cópias e movimentos em segundo plano, com progresso</li><li>Buscar arquivos</li><li>Propriedades: tamanho de pastas, data, permissões, MD5</li><li>Enviar/compartilhar e "abrir com"</li></ul></div>
+<div><b>Depois</b>
+<ul><li>Tocar vídeo e áudio direto do servidor, sem baixar</li><li>Atalhos na tela inicial para pastas</li><li>Visualizador de banco SQLite</li></ul>
+<b>Fora do escopo</b>
+<ul><li>Google Drive, Dropbox, Box e SMB (o foco é o servidor via Tailscale)</li></ul></div>
+</div>
+</div>
+</body>
+</html>
