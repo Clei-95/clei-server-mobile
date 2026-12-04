@@ -21,14 +21,10 @@ type httpResult struct {
 // ex.: API do Portainer). headersJSON: {"X-API-Key":"..."}.
 // Devolve JSON {"status":200,"headers":{..},"body":"..."}.
 func HTTPRequest(method, url, headersJSON, body string, insecureTLS bool) (string, error) {
-	s, err := server()
-	if err != nil {
-		return "", err
-	}
 	client := &http.Client{
 		Timeout: 30 * time.Second,
 		Transport: &http.Transport{
-			DialContext:     s.Dial,
+			DialContext:     dial,
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: insecureTLS},
 		},
 	}
@@ -67,14 +63,10 @@ func HTTPRequest(method, url, headersJSON, body string, insecureTLS bool) (strin
 
 // Ping testa uma porta TCP pela tailnet e devolve a latência em ms (-1 = fora do ar).
 func Ping(host string, port int) int {
-	s, err := server()
-	if err != nil {
-		return -1
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	start := time.Now()
-	c, err := s.Dial(ctx, "tcp", splitHostPort(host, port))
+	c, err := dial(ctx, "tcp", splitHostPort(host, port))
 	if err != nil {
 		plat.Log(fmt.Sprintf("ping %s:%d falhou: %v", host, port, err))
 		return -1

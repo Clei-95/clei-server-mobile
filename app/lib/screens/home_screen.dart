@@ -28,16 +28,19 @@ class _HomeScreenState extends State<HomeScreen> {
   final _authKey = TextEditingController();
 
   bool _crashed = false;
+  late bool _useTs = _settings.useTailscale;
 
   @override
   void initState() {
     super.initState();
+    _settings.addListener(_onSettings);
     _boot();
     _timer = Timer.periodic(const Duration(milliseconds: 1500), (_) => _poll());
   }
 
   @override
   void dispose() {
+    _settings.removeListener(_onSettings);
     _timer?.cancel();
     _authKey.dispose();
     super.dispose();
@@ -49,9 +52,26 @@ class _HomeScreenState extends State<HomeScreen> {
     final crashed = await _core.hadCrash();
     if (crashed) {
       setState(() => _crashed = true);
-    } else {
+    } else if (_settings.useTailscale) {
       _connect();
     }
+  }
+
+  /// Tailscale ligado/desligado nas Configurações.
+  void _onSettings() {
+    if (_settings.useTailscale == _useTs) return;
+    _useTs = _settings.useTailscale;
+    if (_useTs) {
+      _connect();
+    } else {
+      _core.stop().then((_) => _poll());
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _useLocalOnly() async {
+    _settings.useTailscale = false;
+    await _settings.save();
   }
 
   Future<void> _poll() async {
@@ -93,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const CleiWordmark(size: 30),
         actions: [
-          _StatusPill(_status),
+          _StatusPill(_status, local: !_settings.useTailscale),
           IconButton(
             icon: const Icon(Icons.tune_rounded),
             tooltip: tr('Configurações'),
@@ -103,15 +123,22 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 350),
-        child: _status.running
-            ? Dashboard(key: const ValueKey('dash'), status: _status)
-            : _connectView(),
+        child: !_settings.useTailscale
+            ? const Dashboard(key: ValueKey('dash-local'), status: NetStatus('Local'))
+            : _status.running || (_hasLocalServers && !_needsLogin && !_crashed)
+                ? Dashboard(key: const ValueKey('dash'), status: _status)
+                : _connectView(),
       ),
     );
   }
 
+  bool get _needsLogin => _status.state == 'NeedsLogin' || _status.authUrl != null;
+
+  /// Servidores da rede de casa funcionam sem esperar a tailnet conectar.
+  bool get _hasLocalServers => _settings.servers.any((s) => s.localAddress.isNotEmpty);
+
   Widget _connectView() {
-    final needsLogin = _status.state == 'NeedsLogin' || _status.authUrl != null;
+    final needsLogin = _needsLogin;
     if (_crashed) {
       return ListView(key: const ValueKey('crash'), padding: const EdgeInsets.all(20), children: [
         const SizedBox(height: 24),
@@ -205,6 +232,30 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(tr('Não usa Tailscale?'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(
+                  tr('Use o app só na rede de casa: ele conecta direto no servidor pelo Wi-Fi. '
+                      'Dá para ligar o Tailscale depois nas Configurações.'),
+                  style: TextStyle(color: CleiColors.muted, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.wifi_rounded),
+                  onPressed: _useLocalOnly,
+                  label: Text(tr('Usar só a rede local')),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -212,14 +263,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _StatusPill extends StatelessWidget {
   final NetStatus s;
-  const _StatusPill(this.s);
+  final bool local;
+  const _StatusPill(this.s, {this.local = false});
 
   @override
   Widget build(BuildContext context) {
-    final color = s.running
+    final color = local || s.running
         ? CleiColors.ok
         : (s.state == 'NeedsLogin' ? CleiColors.warn : (s.state == 'Error' ? CleiColors.bad : CleiColors.muted));
-    final label = s.running ? tr('Online') : s.state;
+    final label = local ? tr('Rede local') : (s.running ? tr('Online') : s.state);
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 12),
       padding: const EdgeInsets.symmetric(horizontal: 10),

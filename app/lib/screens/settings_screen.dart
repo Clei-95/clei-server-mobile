@@ -11,6 +11,7 @@ import '../version.dart';
 import 'diagnostics_screen.dart';
 import 'server_edit_screen.dart';
 import '../i18n.dart';
+import '../core/alerts.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -194,7 +195,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: TextButton.icon(
             onPressed: () => addServerFlow(context),
             icon: const Icon(Icons.add),
-            label: Text(tr('Adicionar servidor da tailnet')),
+            label: Text(tr('Adicionar servidor')),
           ),
         ),
         _section(tr('Aparência')),
@@ -264,14 +265,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
           },
         ),
         _section(tr('Tailnet')),
-        _field(_device, tr('Nome deste aparelho na tailnet')),
-        _field(_control, tr('Servidor de controle (opcional)'), hint: tr('vazio = Tailscale; ou URL do Headscale')),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _logout,
-          icon: Icon(Icons.logout_rounded, color: CleiColors.bad),
-          label: Text(tr('Sair da tailnet'), style: TextStyle(color: CleiColors.bad)),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('Usar Tailscale')),
+          subtitle: Text(s.useTailscale
+              ? tr('Acessa os servidores de qualquer lugar pela tailnet')
+              : tr('Desligado: o app só conecta pela rede local (Wi-Fi de casa)')),
+          value: s.useTailscale,
+          onChanged: (v) async {
+            s.useTailscale = v;
+            await s.save();
+            ServerAlerts.sync().catchError((_) {});
+            if (mounted) setState(() {});
+          },
         ),
+        if (s.useTailscale) ...[
+          _field(_device, tr('Nome deste aparelho na tailnet')),
+          _field(_control, tr('Servidor de controle (opcional)'), hint: tr('vazio = Tailscale; ou URL do Headscale')),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _logout,
+            icon: Icon(Icons.logout_rounded, color: CleiColors.bad),
+            label: Text(tr('Sair da tailnet'), style: TextStyle(color: CleiColors.bad)),
+          ),
+        ],
         _section(tr('Atualizações')),
         ListTile(
           contentPadding: EdgeInsets.zero,

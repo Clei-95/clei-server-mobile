@@ -44,10 +44,23 @@ class AlertsWorker(private val ctx: Context) {
 
     fun doWork() {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val servers = JSONObject(prefs.getString("config", "{}") ?: "{}").optJSONArray("servers")
+        val config = JSONObject(prefs.getString("config", "{}") ?: "{}")
+        val servers = config.optJSONArray("servers")
         if (servers == null || servers.length() == 0) return
 
         CoreBridge.ensureCore(ctx)
+        // Endereços da rede de casa vão direto, sem a tailnet.
+        val local = config.optJSONArray("localHosts")
+        Core.setLocalHosts((0 until (local?.length() ?: 0)).joinToString(",") { local!!.getString(it) })
+        val needTailnet = config.optBoolean("tailscale", true) &&
+            (0 until servers.length()).any { !servers.getJSONObject(it).optBoolean("local", false) }
+        if (!needTailnet) {
+            for (i in 0 until servers.length()) {
+                val s = servers.getJSONObject(i)
+                check(prefs, s.getString("id"), s.getString("name"), s.getString("url"), true)
+            }
+            return
+        }
         var startedHere = false
         if (!Core.isRunning()) {
             val host = prefs.getString("hostname", null) ?: return
@@ -70,7 +83,7 @@ class AlertsWorker(private val ctx: Context) {
             }
             for (i in 0 until servers.length()) {
                 val s = servers.getJSONObject(i)
-                check(prefs, s.getString("id"), s.getString("name"), s.getString("url"))
+                check(prefs, s.getString("id"), s.getString("name"), s.getString("url"), s.optBoolean("local", false))
             }
         } finally {
             if (startedHere && !activityAlive) {
@@ -79,7 +92,8 @@ class AlertsWorker(private val ctx: Context) {
         }
     }
 
-    private fun check(prefs: android.content.SharedPreferences, id: String, name: String, url: String) {
+    /** [local]: servidor só da rede de casa. Fora de casa ele não responde, e isso não é "fora do ar". */
+    private fun check(prefs: android.content.SharedPreferences, id: String, name: String, url: String, local: Boolean) {
         val since = prefs.getString("since_$id", null) ?: "1h"
         val fails = prefs.getInt("fails_$id", 0)
         try {
@@ -99,6 +113,7 @@ class AlertsWorker(private val ctx: Context) {
                 Lang.t(ctx, "O servidor voltou a responder na tailnet.", "The server is responding on the tailnet again."), 2, name)
             e.apply()
         } catch (e: Exception) {
+            if (local) return
             val n = fails + 1
             prefs.edit().putInt("fails_$id", n).apply()
             if (n == DOWN_AFTER) notify(ctx, ("down$id").hashCode(),

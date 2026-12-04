@@ -23,7 +23,8 @@
 O Clei Server junta num app só o que normalmente exige várias ferramentas: terminal SSH, gerenciador de arquivos,
 Docker, serviços do sistema, alertas e as páginas web do seu servidor. O celular entra na sua **tailnet** com uma rede
 Tailscale própria embutida no app (tsnet), então **não precisa do app do Tailscale** nem de VPN ligada no aparelho, e
-nada fica exposto na internet.
+nada fica exposto na internet. **Não usa Tailscale?** O app também funciona só na rede de casa, conectando direto
+no servidor pelo Wi-Fi.
 
 ### Recursos
 
@@ -44,12 +45,16 @@ nada fica exposto na internet.
 - **Atualização pelo próprio app**: pelas releases do GitHub, por uma pasta do seu servidor ou pelos dois. O app
   baixa a versão nova, confere o sha256 e a assinatura e instala.
 - **Idiomas**: português e inglês, seguindo o idioma do celular (ou escolhido nas Configurações).
+- **Rede local**: cada servidor conecta pelo Tailscale, direto pela rede de casa ou no automático (em casa direto,
+  fora de casa pela tailnet), com busca de máquinas na rede do Wi-Fi.
+
+O que vem por aí: [ROADMAP.md](ROADMAP.md).
 
 ### Instalar
 
 Baixe o `clei-server-x.xx.xx.apk` da [última release](https://github.com/Clei-95/clei-server-mobile/releases/latest)
-e instale no Android (8.0 ou mais novo). Na primeira abertura, faça login no Tailscale ou use uma auth key e escolha a
-máquina da tailnet que quer gerenciar. Depois disso o app se atualiza sozinho.
+e instale no Android (8.0 ou mais novo). Na primeira abertura, faça login no Tailscale (ou use uma auth key) e escolha
+a máquina da tailnet, ou toque em **Usar só a rede local** e procure o servidor no Wi-Fi. Depois disso o app se atualiza sozinho.
 
 ### Como funciona
 
@@ -95,7 +100,8 @@ português. Para um idioma novo, crie o JSON (copie o `en.json`) e adicione o id
 Clei Server puts in a single app what usually takes several tools: SSH terminal, file manager, Docker, system
 services, alerts and your server's web pages. The phone joins your **tailnet** through its own Tailscale node embedded
 in the app (tsnet), so you **don't need the Tailscale app** or a VPN running on the device, and nothing is exposed to
-the internet.
+the internet. **Don't use Tailscale?** The app also works on your home network only, connecting straight to the
+server over Wi-Fi.
 
 ### Features
 
@@ -116,12 +122,16 @@ the internet.
 - **In-app updates**: from GitHub releases, from a folder on your server, or both. The app downloads the new version,
   checks its sha256 and signature, and installs it.
 - **Languages**: Portuguese and English, following the phone's language (or chosen in Settings).
+- **Local network**: each server connects over Tailscale, directly over your home network, or automatically (direct
+  at home, tailnet when away), with a scan for machines on the Wi-Fi network.
+
+What's next: [ROADMAP.md](ROADMAP.md).
 
 ### Install
 
 Download `clei-server-x.xx.xx.apk` from the [latest release](https://github.com/Clei-95/clei-server-mobile/releases/latest)
-and install it on Android (8.0 or newer). On first launch, log in to Tailscale or use an auth key, then pick the
-tailnet machine you want to manage. From then on the app updates itself.
+and install it on Android (8.0 or newer). On first launch, log in to Tailscale (or use an auth key) and pick the
+tailnet machine, or tap **Use local network only** and find the server on your Wi-Fi. From then on the app updates itself.
 
 ### How it works
 

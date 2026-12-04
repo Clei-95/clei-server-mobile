@@ -69,6 +69,24 @@ class ServerConfig {
   int alertDisk = 90; // % de uso
   int alertMem = 90;
   bool alertContainers = true;
+  // Rede: 'tailnet' (pelo Tailscale), 'local' (só a rede de casa, [host] é o
+  // endereço local) ou 'auto' (tenta [lanHost] na rede de casa e, se não achar,
+  // usa [host] pela tailnet).
+  String network = 'tailnet';
+  String lanHost = '';
+
+  /// Só em memória: no modo 'auto', se a última checagem achou o servidor na rede local.
+  bool onLan = false;
+
+  /// Endereço usado agora para conectar.
+  String get activeHost => network == 'auto' && onLan && lanHost.isNotEmpty ? lanHost : host;
+
+  /// Endereço que vai direto pela rede local (para o núcleo), ou vazio.
+  String get localAddress => switch (network) {
+        'local' => host,
+        'auto' => lanHost,
+        _ => '',
+      };
 
   ServerConfig({
     String? id,
@@ -91,7 +109,7 @@ class ServerConfig {
   }
 
   SshTarget get sshTarget => SshTarget(
-        host: host,
+        host: activeHost,
         port: sshPort,
         user: sshUser,
         key: sshKey,
@@ -109,6 +127,8 @@ class ServerConfig {
         'hostFingerprint': hostFingerprint,
         'lastPath': lastPath,
         'useTmux': useTmux,
+        'network': network,
+        'lanHost': lanHost,
         'services': services.map((s) => s.toJson()).toList(),
         'tunnels': tunnels.map((t) => t.toJson()).toList(),
         'alerts': {
@@ -138,7 +158,9 @@ class ServerConfig {
         ..alertPort = (m['alerts'] as Map?)?['port'] ?? 8090
         ..alertDisk = (m['alerts'] as Map?)?['disk'] ?? 90
         ..alertMem = (m['alerts'] as Map?)?['mem'] ?? 90
-        ..alertContainers = (m['alerts'] as Map?)?['containers'] ?? true;
+        ..alertContainers = (m['alerts'] as Map?)?['containers'] ?? true
+        ..network = m['network'] ?? 'tailnet'
+        ..lanHost = m['lanHost'] ?? '';
 }
 
 /// Comando salvo. [serverId] nulo = vale para todos os servidores.
@@ -168,6 +190,8 @@ class AppSettings extends ChangeNotifier {
 
   String deviceName = 'clei-mobile';
   String controlUrl = ''; // vazio = Tailscale oficial; ou URL do Headscale
+  /// false = modo só rede local: o app não entra na tailnet.
+  bool useTailscale = true;
   bool biometricEnabled = false; // opt-in nas Configurações
   bool vaultEnabled = false; // senhas/chaves cifradas no Keystore, liberadas pela biometria
 
@@ -229,6 +253,7 @@ class AppSettings extends ChangeNotifier {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       deviceName = m['deviceName'] ?? deviceName;
       controlUrl = m['controlUrl'] ?? controlUrl;
+      useTailscale = m['useTailscale'] ?? true;
       lockAfterSeconds = m['lockAfterSeconds'] ?? lockAfterSeconds;
       biometricEnabled = m['biometricEnabled'] ?? false;
       vaultEnabled = m['vaultEnabled'] ?? false;
@@ -357,12 +382,18 @@ class AppSettings extends ChangeNotifier {
     await _storage.delete(key: 'sshPassword');
   }
 
+  /// Informa ao núcleo quais endereços vão direto pela rede local.
+  Future<void> syncLocalHosts() =>
+      CleiCore.instance.setLocalHosts(servers.map((s) => s.localAddress)).catchError((_) {});
+
   Future<void> save() async {
+    syncLocalHosts();
     await _storage.write(
       key: 'settings',
       value: jsonEncode({
         'deviceName': deviceName,
         'controlUrl': controlUrl,
+        'useTailscale': useTailscale,
         'lockAfterSeconds': lockAfterSeconds,
         'biometricEnabled': biometricEnabled,
         'vaultEnabled': vaultEnabled,

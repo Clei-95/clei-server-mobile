@@ -4,11 +4,14 @@ import '../core/core.dart';
 import '../core/settings.dart';
 import '../theme.dart';
 import '../i18n.dart';
+import 'server_edit_screen.dart';
 
 /// Lista as máquinas da tailnet para escolher um servidor.
 /// Devolve o [TailnetPeer] escolhido (ou null).
 class ServerPickerScreen extends StatefulWidget {
-  const ServerPickerScreen({super.key});
+  /// Mostra a opção de adicionar um servidor da rede local (sem Tailscale).
+  final bool offerLan;
+  const ServerPickerScreen({super.key, this.offerLan = false});
   @override
   State<ServerPickerScreen> createState() => _ServerPickerScreenState();
 }
@@ -73,6 +76,20 @@ class _ServerPickerScreenState extends State<ServerPickerScreen> {
                       child: Text(tr('Máquinas da sua tailnet. Escolha a que você quer gerenciar.'),
                           style: TextStyle(color: CleiColors.muted)),
                     ),
+                    if (widget.offerLan)
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        margin: const EdgeInsets.only(bottom: 16),
+                        child: ListTile(
+                          leading: Icon(Icons.wifi_rounded, color: CleiColors.accent),
+                          title: Text(tr('Servidor da rede local'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text(tr('Uma máquina da sua casa, sem Tailscale'),
+                              style: TextStyle(fontSize: 12, color: CleiColors.muted)),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => Navigator.pushReplacement(context,
+                              MaterialPageRoute(builder: (_) => const ServerEditScreen(network: 'local'))),
+                        ),
+                      ),
                     for (final p in peers)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),

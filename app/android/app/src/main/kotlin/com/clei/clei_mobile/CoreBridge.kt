@@ -56,7 +56,7 @@ class CoreBridge(private val context: Context, messenger: BinaryMessenger) :
     private fun MethodCall.b(k: String) = argument<Boolean>(k) ?: false
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        if (call.method !in setOf("status", "ping", "sshWrite", "sshResize", "diagnostics", "dockerStats", "dockerLogs", "sftpExec")) {
+        if (call.method !in setOf("status", "ping", "pingMs", "via", "sshWrite", "sshResize", "diagnostics", "dockerStats", "dockerLogs", "sftpExec")) {
             Diagnostics.log("chamada: ${call.method}")
         }
         when (call.method) {
@@ -87,6 +87,10 @@ class CoreBridge(private val context: Context, messenger: BinaryMessenger) :
                 Core.httpRequest(call.s("method"), call.s("url"), call.s("headers"), call.s("body"), call.b("insecure"))
             }
             "ping" -> run(result) { Core.ping(call.s("host"), call.l("port")) }
+            "pingMs" -> run(result) { Core.pingMs(call.s("host"), call.l("port"), call.l("timeout")) }
+            "via" -> run(result) { Core.via(call.s("host")) }
+            "setLocalHosts" -> run(result) { Core.setLocalHosts(call.s("hosts")); null }
+            "scanLan" -> run(result) { Core.scanLAN(call.l("port"), call.l("timeout")) }
 
             "sshOpen" -> run(result) {
                 synchronized(openLock) {

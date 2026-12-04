@@ -37,10 +37,6 @@ var (
 // insecureTLS aceita certificado autoassinado (o tráfego já vai cifrado pelo WireGuard).
 // Devolve a URL que a WebView deve abrir (já com o token).
 func StartWebProxy(target string, insecureTLS bool) (string, error) {
-	s, err := server()
-	if err != nil {
-		return "", err
-	}
 	tu, err := url.Parse(target)
 	if err != nil || tu.Host == "" {
 		return "", fmt.Errorf("target inválido: %q", target)
@@ -77,7 +73,7 @@ func StartWebProxy(target string, insecureTLS bool) (string, error) {
 		}
 	}
 	rp.Transport = &http.Transport{
-		DialContext:     s.Dial,
+		DialContext:     dial,
 		TLSClientConfig: &tls.Config{InsecureSkipVerify: insecureTLS},
 		ForceAttemptHTTP2: false,
 	}

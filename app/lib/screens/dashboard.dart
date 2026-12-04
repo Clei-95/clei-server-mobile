@@ -37,6 +37,7 @@ class _DashboardState extends State<Dashboard> {
   final Map<String, int> _svcPing = {};
   Timer? _timer;
   String? _pingedId;
+  String _via = '';
 
   @override
   void initState() {
@@ -78,9 +79,19 @@ class _DashboardState extends State<Dashboard> {
       });
     }
     final core = CleiCore.instance;
-    final p = await core.ping(srv.host, srv.sshPort);
+    // Automático: em casa (servidor responde na rede local) conecta direto.
+    var p = -1;
+    if (srv.network == 'auto' && srv.lanHost.isNotEmpty) {
+      p = await core.pingMs(srv.lanHost, srv.sshPort, 700);
+      srv.onLan = p >= 0;
+    }
+    if (p < 0) p = await core.ping(srv.activeHost, srv.sshPort);
+    final via = await core.via(srv.activeHost);
     if (!mounted || _settings.active?.id != srv.id) return;
-    setState(() => _sshPing = p);
+    setState(() {
+      _sshPing = p;
+      _via = via;
+    });
     for (final s in srv.services) {
       final u = Uri.tryParse(s.url);
       if (u == null || u.host.isEmpty) continue;
@@ -115,7 +126,7 @@ class _DashboardState extends State<Dashboard> {
             ),
           ListTile(
             leading: const Icon(Icons.add_rounded),
-            title: Text(tr('Adicionar servidor da tailnet')),
+            title: Text(tr('Adicionar servidor')),
             onTap: () {
               Navigator.pop(ctx);
               addServerFlow(context);
@@ -138,7 +149,8 @@ class _DashboardState extends State<Dashboard> {
           const UpdateBanner(),
           _ServerCard(
             name: srv.name,
-            host: srv.host,
+            host: srv.activeHost,
+            via: _via,
             ping: _sshPing,
             ips: widget.status.ips,
             canSwitch: true,
@@ -284,10 +296,13 @@ class _DashboardState extends State<Dashboard> {
         const SizedBox(height: 40),
         const Center(child: CleiLogo(size: 72)),
         const SizedBox(height: 16),
-        Text(tr('Conectado à tailnet!'),
+        Text(_settings.useTailscale ? tr('Conectado à tailnet!') : tr('Modo rede local'),
             textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        Text(tr('Escolha qual máquina você quer gerenciar.'),
+        Text(
+            _settings.useTailscale
+                ? tr('Escolha qual máquina você quer gerenciar.')
+                : tr('Adicione o servidor da sua rede de casa. O celular precisa estar no mesmo Wi-Fi.'),
             textAlign: TextAlign.center, style: TextStyle(color: CleiColors.muted)),
         const SizedBox(height: 28),
         FilledButton.icon(
@@ -307,7 +322,7 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _ServerCard extends StatelessWidget {
-  final String name, host;
+  final String name, host, via;
   final int? ping;
   final List<String> ips;
   final bool canSwitch;
@@ -315,6 +330,7 @@ class _ServerCard extends StatelessWidget {
   const _ServerCard({
     required this.name,
     required this.host,
+    this.via = '',
     required this.ping,
     required this.ips,
     required this.canSwitch,
@@ -370,7 +386,10 @@ class _ServerCard extends StatelessWidget {
                   style: TextStyle(color: checking ? CleiColors.muted : (up ? CleiColors.ok : CleiColors.bad)),
                 ),
                 Text(
-                  name == host ? tr('na tailnet') : host,
+                  [
+                    if (name != host) host,
+                    if (via == 'local') tr('via rede local') else if (via == 'tailnet') tr('via Tailscale'),
+                  ].join(' · '),
                   style: TextStyle(color: CleiColors.muted, fontSize: 12),
                 ),
               ]),

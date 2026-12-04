@@ -3,17 +3,16 @@ package core
 import (
 	"fmt"
 	"io"
+	"net/http"
 	"time"
 )
 
 // HTTPGet faz um GET pela tailnet (ex.: alertas do ntfy no servidor) e devolve o corpo.
 func HTTPGet(url string, timeoutSec int) (string, error) {
-	s, err := server()
-	if err != nil {
-		return "", err
+	c := &http.Client{
+		Timeout:   time.Duration(timeoutSec) * time.Second,
+		Transport: &http.Transport{DialContext: dial},
 	}
-	c := s.HTTPClient()
-	c.Timeout = time.Duration(timeoutSec) * time.Second
 	resp, err := c.Get(url)
 	if err != nil {
 		return "", err

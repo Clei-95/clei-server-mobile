@@ -15,6 +15,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.instance.load();
   await I18n.load(AppSettings.instance.language);
+  await AppSettings.instance.syncLocalHosts();
   await IconLibrary.instance.init().catchError((_) {});
   await CleiCore.instance.setSecureScreen(AppSettings.instance.blockScreenshots);
   ServerAlerts.sync().catchError((_) {});

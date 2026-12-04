@@ -43,10 +43,6 @@ var (
 //
 // Com Tailscale SSH ativo no servidor, deixe chave e senha vazias.
 func dialSSH(host string, port int, user, privateKey, password, knownFingerprint string) (*sshConn, error) {
-	s, err := server()
-	if err != nil {
-		return nil, err
-	}
 	var auth []ssh.AuthMethod
 	if privateKey != "" {
 		signer, err := ssh.ParsePrivateKey([]byte(privateKey))
@@ -81,7 +77,7 @@ func dialSSH(host string, port int, user, privateKey, password, knownFingerprint
 	addr := splitHostPort(host, port)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	nc, err := s.Dial(ctx, "tcp", addr)
+	nc, err := dial(ctx, "tcp", addr)
 	if err != nil {
 		return nil, err
 	}

@@ -6,6 +6,8 @@ import '../core/settings.dart';
 import '../theme.dart';
 import 'discover_services_screen.dart';
 import 'icon_picker_screen.dart';
+import 'lan_scan_screen.dart';
+import '../core/alerts.dart';
 import 'server_picker_screen.dart';
 import '../i18n.dart';
 
@@ -13,7 +15,8 @@ import '../i18n.dart';
 class ServerEditScreen extends StatefulWidget {
   final ServerConfig? server; // null = novo
   final TailnetPeer? fromPeer; // pré-preenche a partir da tailnet
-  const ServerEditScreen({super.key, this.server, this.fromPeer});
+  final String? network; // modo inicial de um servidor novo ('local' = rede de casa)
+  const ServerEditScreen({super.key, this.server, this.fromPeer, this.network});
 
   @override
   State<ServerEditScreen> createState() => _ServerEditScreenState();
@@ -32,6 +35,8 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
 
   late final _name = TextEditingController(text: s.name);
   late final _host = TextEditingController(text: s.host);
+  late final _lan = TextEditingController(text: s.lanHost);
+  late String _network = settings.useTailscale ? (_isNew ? (widget.network ?? 'tailnet') : s.network) : 'local';
   late final _port = TextEditingController(text: '${s.sshPort}');
   late final _user = TextEditingController(text: s.sshUser);
   late final _key = TextEditingController(text: s.sshKey);
@@ -67,10 +72,49 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
     });
   }
 
+  /// Procura a máquina na rede do Wi-Fi e preenche [c].
+  Future<void> _scanLan(TextEditingController c) async {
+    final h = await Navigator.push<LanHost>(
+      context,
+      MaterialPageRoute(builder: (_) => LanScanScreen(port: int.tryParse(_port.text.trim()) ?? 22)),
+    );
+    if (h == null || !mounted) return;
+    setState(() {
+      final old = c.text.trim();
+      c.text = h.ip;
+      if (_name.text.trim().isEmpty || _name.text.trim() == old) {
+        _name.text = h.name.isEmpty ? h.ip : h.name.split('.').first;
+      }
+      if (identical(c, _host)) {
+        for (final w in _services) {
+          if (old.isNotEmpty) w.url = w.url.replaceFirst('://$old', '://${h.ip}');
+        }
+        _fingerprint = '';
+      }
+    });
+  }
+
+  /// Endereço da rede local que este formulário usa agora (para o núcleo rotear direto).
+  String get _localAddr => switch (_network) {
+        'local' => _host.text.trim(),
+        'auto' => _lan.text.trim(),
+        _ => '',
+      };
+
+  Future<void> _syncRoutes() => CleiCore.instance.setLocalHosts([
+        for (final o in settings.servers)
+          if (o.id != s.id) o.localAddress,
+        _localAddr,
+      ]);
+
   Future<void> _save() async {
     final host = _host.text.trim();
     if (host.isEmpty) {
       _snack(tr('Informe o host'));
+      return;
+    }
+    if (_network == 'auto' && _lan.text.trim().isEmpty) {
+      _snack(tr('Informe o endereço na rede local'));
       return;
     }
     if (host != s.host) _fingerprint = '';
@@ -83,12 +127,16 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
       ..sshPassword = _pass.text
       ..hostFingerprint = _fingerprint
       ..useTmux = _useTmux
+      ..network = _network
+      ..lanHost = _network == 'auto' ? _lan.text.trim() : ''
+      ..onLan = false
       ..services = _services;
     if (_isNew) {
       await settings.addServer(s);
     } else {
       await settings.save();
     }
+    ServerAlerts.sync().catchError((_) {});
     if (mounted) Navigator.pop(context, true);
   }
 
@@ -272,6 +320,7 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
     );
     if (ok != true) return;
     setState(() => _installing = true);
+    await _syncRoutes();
     final core = CleiCore.instance;
     try {
       final (priv, pub) = await core.generateSshKey('${settings.deviceName}@clei-server');
@@ -343,13 +392,53 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         _section(tr('Máquina')),
-        _field(_host, tr('Host na tailnet'),
-            hint: tr('nome MagicDNS ou 100.x.y.z'),
-            suffix: IconButton(
-              icon: const Icon(Icons.list_alt_rounded),
-              tooltip: tr('Escolher da tailnet'),
-              onPressed: _pickHost,
-            )),
+        if (settings.useTailscale) ...[
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: 'tailnet', label: Text(tr('Tailscale')), icon: const Icon(Icons.public_rounded)),
+              ButtonSegment(value: 'local', label: Text(tr('Rede local')), icon: const Icon(Icons.wifi_rounded)),
+              ButtonSegment(value: 'auto', label: Text(tr('Automático')), icon: const Icon(Icons.sync_alt_rounded)),
+            ],
+            selected: {_network},
+            showSelectedIcon: false,
+            onSelectionChanged: (v) => setState(() => _network = v.first),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            switch (_network) {
+              'local' => tr('Conecta direto pela rede de casa, sem Tailscale. Fora de casa o servidor não fica acessível.'),
+              'auto' => tr('Em casa conecta direto pela rede local (mais rápido); fora de casa usa o Tailscale.'),
+              _ => tr('Conecta pela tailnet, de qualquer lugar.'),
+            },
+            style: TextStyle(color: CleiColors.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (_network == 'local')
+          _field(_host, tr('Endereço na rede local'),
+              hint: tr('ex.: 192.168.1.10'),
+              suffix: IconButton(
+                icon: const Icon(Icons.wifi_find_rounded),
+                tooltip: tr('Procurar na rede'),
+                onPressed: () => _scanLan(_host),
+              ))
+        else ...[
+          _field(_host, tr('Host na tailnet'),
+              hint: tr('nome MagicDNS ou 100.x.y.z'),
+              suffix: IconButton(
+                icon: const Icon(Icons.list_alt_rounded),
+                tooltip: tr('Escolher da tailnet'),
+                onPressed: _pickHost,
+              )),
+          if (_network == 'auto')
+            _field(_lan, tr('Endereço na rede local'),
+                hint: tr('ex.: 192.168.1.10'),
+                suffix: IconButton(
+                  icon: const Icon(Icons.wifi_find_rounded),
+                  tooltip: tr('Procurar na rede'),
+                  onPressed: () => _scanLan(_lan),
+                )),
+        ],
         _field(_name, tr('Nome exibido')),
         _section('SSH / SFTP'),
         Row(children: [
@@ -376,6 +465,7 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
           value: _useTmux,
           onChanged: (v) => setState(() => _useTmux = v),
         ),
+        if (_network != 'local')
         Text(
           tr('Com Tailscale SSH ativo no servidor, deixe chave e senha vazias.'),
           style: TextStyle(color: CleiColors.muted, fontSize: 12),
@@ -437,9 +527,13 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
 
 /// Fluxo "adicionar servidor": escolhe na tailnet e abre a edição.
 Future<void> addServerFlow(BuildContext context) async {
+  if (!AppSettings.instance.useTailscale) {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const ServerEditScreen(network: 'local')));
+    return;
+  }
   final p = await Navigator.push<TailnetPeer>(
     context,
-    MaterialPageRoute(builder: (_) => const ServerPickerScreen()),
+    MaterialPageRoute(builder: (_) => const ServerPickerScreen(offerLan: true)),
   );
   if (p == null || !context.mounted) return;
   await Navigator.push(

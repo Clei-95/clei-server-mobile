@@ -148,6 +148,23 @@ class CleiCore {
   Future<int> ping(String host, int port) async =>
       (await _m.invokeMethod<num>('ping', {'host': host, 'port': port}))?.toInt() ?? -1;
 
+  /// Ping com tempo limite curto (detectar se está na rede de casa).
+  Future<int> pingMs(String host, int port, int timeoutMs) async =>
+      (await _m.invokeMethod<num>('pingMs', {'host': host, 'port': port, 'timeout': timeoutMs}))?.toInt() ?? -1;
+
+  /// Por onde uma conexão para [host] sai: 'local' ou 'tailnet'.
+  Future<String> via(String host) async => await _m.invokeMethod<String>('via', {'host': host}) ?? 'local';
+
+  /// Hosts que sempre vão direto pela rede local (sem a tailnet).
+  Future<void> setLocalHosts(Iterable<String> hosts) =>
+      _m.invokeMethod('setLocalHosts', {'hosts': hosts.where((h) => h.trim().isNotEmpty).join(',')});
+
+  /// Procura máquinas com [port] aberta na rede do Wi-Fi. Erro 'NO_LAN' = sem rede local.
+  Future<List<LanHost>> scanLan({int port = 22, int timeoutMs = 600}) async {
+    final r = await _m.invokeMethod<String>('scanLan', {'port': port, 'timeout': timeoutMs});
+    return [for (final e in jsonDecode(r ?? '[]') as List) LanHost.fromJson(e as Map)];
+  }
+
   // ---- SSH ----
   Future<SshResult> sshOpen(SshTarget t, {required int cols, required int rows, String command = ''}) async {
     final r = await _m.invokeMapMethod<String, dynamic>(
@@ -294,6 +311,14 @@ class CleiCore {
     final r = await _m.invokeListMethod<num>('freeSpace', {'path': path});
     return (r ?? const []).map((e) => e.toInt()).toList();
   }
+}
+
+/// Máquina encontrada na rede local.
+class LanHost {
+  final String ip, name;
+  final int ms;
+  LanHost(this.ip, this.name, this.ms);
+  factory LanHost.fromJson(Map m) => LanHost('${m['ip']}', '${m['name'] ?? ''}', (m['ms'] as num?)?.toInt() ?? 0);
 }
 
 /// Dados de acesso SSH ao servidor.
