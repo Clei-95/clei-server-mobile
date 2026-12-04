@@ -179,6 +179,7 @@ class AppSettings extends ChangeNotifier {
   String updateServerId = '';
   String updateDir = 'clei-server-mobile';
   bool updateCheck = true;
+  String updateSource = 'github'; // github | server | both
   int lockAfterSeconds = 30;
   String themeMode = 'system'; // system | light | dark
   double terminalFontSize = 13;
@@ -233,6 +234,7 @@ class AppSettings extends ChangeNotifier {
       updateServerId = m['updateServerId'] ?? '';
       updateDir = m['updateDir'] ?? 'clei-server-mobile';
       updateCheck = m['updateCheck'] ?? true;
+      updateSource = m['updateSource'] ?? 'github';
       themeMode = m['themeMode'] ?? 'system';
       terminalFontSize = (m['terminalFontSize'] as num?)?.toDouble() ?? 13;
       terminalTheme = m['terminalTheme'] ?? 'auto';
@@ -365,6 +367,7 @@ class AppSettings extends ChangeNotifier {
         'updateServerId': updateServerId,
         'updateDir': updateDir,
         'updateCheck': updateCheck,
+        'updateSource': updateSource,
         'activeId': activeId,
         'themeMode': themeMode,
         'terminalFontSize': terminalFontSize,

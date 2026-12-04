@@ -1,15 +1,21 @@
 # Compila o APK, assina com a chave própria (com rotação a partir da chave de
-# debug, para atualizar sem desinstalar) e envia para o homelab.
+# debug, para atualizar sem desinstalar) e publica.
 #
-#   .\scripts\release.ps1            -> compila, assina e envia (versão lida de lib/version.dart)
-#   .\scripts\release.ps1 -NoUpload  -> só compila e assina
+#   .\scripts\release.ps1 -Notes 'Novidade 1','Correção 2'  -> compila, assina e publica
+#   .\scripts\release.ps1 -NoGitHub                        -> publica só no servidor
+#   .\scripts\release.ps1 -NoUpload                        -> só compila e assina
+#
+# Publica em dois lugares (o app confere um ou os dois, conforme as configurações):
+#   - servidor: ~/clei-server-mobile no homelab (APK + latest.json), pela tailnet;
+#   - GitHub:   release vX.XX.XX com o APK e o latest.json (precisa do gh logado
+#               e do código já commitado; o script faz o push).
 #
 # A chave fica FORA do projeto, em %USERPROFILE%\.clei-signing:
 #   release.jks   chave própria (RSA 4096)
 #   password.txt  senha da chave (gerada aleatoriamente)
 #   lineage.bin   prova de rotação: debug -> chave própria
 # Faça backup dessa pasta: sem ela não dá para publicar atualizações.
-param([switch]$NoUpload, [string[]]$Notes = @())
+param([switch]$NoUpload, [switch]$NoGitHub, [string[]]$Notes = @())
 $ErrorActionPreference = 'Stop'
 
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -29,6 +35,14 @@ foreach ($f in 'release.jks', 'password.txt', 'lineage.bin') {
 $version = (Select-String -Path "$app\lib\version.dart" -Pattern "appVersion = '([^']+)'").Matches[0].Groups[1].Value
 Write-Host "Versao $version"
 
+# O GitHub precisa do código commitado (a release aponta para o commit atual).
+$gh = 'C:\Program Files\GitHub CLI\gh.exe'
+if (-not (Test-Path $gh)) { $gh = 'gh' }
+if (-not $NoUpload -and -not $NoGitHub) {
+    $dirty = git -C $root status --porcelain
+    if ($dirty) { throw "Há mudanças sem commit no projeto. Faça o commit antes de publicar (ou use -NoGitHub)." }
+}
+
 Push-Location $app
 try {
     flutter build apk --release --target-platform android-arm64
@@ -46,24 +60,47 @@ if ($LASTEXITCODE -ne 0) { throw 'apksigner falhou' }
 
 $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
 Write-Host "sha256 $hash"
-if (-not $NoUpload) {
-    $dir = 'clei-server-mobile'
-    $name = "clei-server-$version.apk"
-    ssh -o BatchMode=yes homelab "mkdir -p ~/$dir"
-    if ($LASTEXITCODE -ne 0) { throw 'ssh falhou' }
-    scp -o BatchMode=yes $out "homelab:$dir/$name"
-    if ($LASTEXITCODE -ne 0) { throw 'scp falhou' }
-    $remote = (ssh -o BatchMode=yes homelab "sha256sum ~/$dir/$name").Split(' ')[0]
-    if ($remote -ne $hash) { throw "hash diferente no servidor: $remote" }
+if ($NoUpload) { return }
 
-    # latest.json por último: o app só vê a versão nova quando o APK já está lá.
-    $json = [ordered]@{ version = $version; file = $name; sha256 = $hash; notes = @($Notes); date = (Get-Date).ToString('s') } |
-        ConvertTo-Json -Depth 3
-    $tmp = Join-Path $env:TEMP 'clei-latest.json'
-    [IO.File]::WriteAllText($tmp, $json, (New-Object Text.UTF8Encoding $false))
-    scp -o BatchMode=yes $tmp "homelab:$dir/latest.json.tmp"
-    ssh -o BatchMode=yes homelab "mv ~/$dir/latest.json.tmp ~/$dir/latest.json"
-    if ($LASTEXITCODE -ne 0) { throw 'falha ao publicar latest.json' }
-    Remove-Item $tmp
-    Write-Host "Publicado: ~/$dir/$name (+ latest.json)"
+$name = "clei-server-$version.apk"
+$size = (Get-Item $out).Length
+$json = [ordered]@{ version = $version; file = $name; sha256 = $hash; size = $size; notes = @($Notes); date = (Get-Date).ToString('s') } |
+    ConvertTo-Json -Depth 3
+$stage = Join-Path $env:TEMP "clei-release-$version"
+New-Item -ItemType Directory -Force $stage | Out-Null
+$jsonFile = Join-Path $stage 'latest.json'
+[IO.File]::WriteAllText($jsonFile, $json, (New-Object Text.UTF8Encoding $false))
+
+# 1) Servidor (pela tailnet)
+$dir = 'clei-server-mobile'
+ssh -o BatchMode=yes homelab "mkdir -p ~/$dir"
+if ($LASTEXITCODE -ne 0) { throw 'ssh falhou' }
+scp -o BatchMode=yes $out "homelab:$dir/$name"
+if ($LASTEXITCODE -ne 0) { throw 'scp falhou' }
+$remote = (ssh -o BatchMode=yes homelab "sha256sum ~/$dir/$name").Split(' ')[0]
+if ($remote -ne $hash) { throw "hash diferente no servidor: $remote" }
+# latest.json por último: o app só vê a versão nova quando o APK já está lá.
+scp -o BatchMode=yes $jsonFile "homelab:$dir/latest.json.tmp"
+ssh -o BatchMode=yes homelab "mv ~/$dir/latest.json.tmp ~/$dir/latest.json"
+if ($LASTEXITCODE -ne 0) { throw 'falha ao publicar latest.json no servidor' }
+Write-Host "Servidor: ~/$dir/$name (+ latest.json)"
+
+# 2) GitHub
+if (-not $NoGitHub) {
+    # git e gh escrevem progresso no stderr: não tratar isso como erro.
+    $ErrorActionPreference = 'Continue'
+    git -C $root push origin HEAD 2>&1 | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'git push falhou' }
+    $body = "## O que mudou`n`n" + (($Notes | ForEach-Object { "- $_" }) -join "`n") +
+        "`n`nAPK assinado com a chave do Clei Server. sha256: ``$hash``"
+    $notesFile = Join-Path $stage 'notes.md'
+    [IO.File]::WriteAllText($notesFile, $body, (New-Object Text.UTF8Encoding $false))
+    $apkCopy = Join-Path $stage $name
+    Copy-Item $out $apkCopy -Force
+    & $gh release create "v$version" $apkCopy $jsonFile --title "Clei Server $version" --notes-file $notesFile `
+        --target (git -C $root rev-parse HEAD) 2>&1 | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'gh release create falhou' }
+    $ErrorActionPreference = 'Stop'
+    Write-Host "GitHub: release v$version publicada"
 }
+Remove-Item -Recurse -Force $stage

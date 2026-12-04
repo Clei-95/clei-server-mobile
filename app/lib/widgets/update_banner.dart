@@ -65,7 +65,10 @@ class _UpdateSheetState extends State<_UpdateSheet> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Clei Server ${r.version}',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: CleiColors.text)),
-                Text('Você está na $appVersion', style: TextStyle(fontSize: 12, color: CleiColors.muted)),
+                Text(
+                    'Você está na $appVersion · pelo ${r.sourceLabel}'
+                    '${r.size > 0 ? ' · ${(r.size / 1048576).toStringAsFixed(0)} MB' : ''}',
+                    style: TextStyle(fontSize: 12, color: CleiColors.muted)),
               ]),
             ),
           ]),
@@ -122,7 +125,10 @@ class _UpdateSheetState extends State<_UpdateSheet> {
             ),
           ),
           const SizedBox(height: 4),
-          Text('Baixa pela tailnet, confere o sha256 e a assinatura, e abre o instalador do Android.',
+          Text(
+              r.source == 'github'
+                  ? 'Baixa do GitHub, confere o sha256 e a assinatura, e abre o instalador do Android.'
+                  : 'Baixa pela tailnet, confere o sha256 e a assinatura, e abre o instalador do Android.',
               style: TextStyle(fontSize: 11.5, color: CleiColors.muted)),
         ]),
       ),

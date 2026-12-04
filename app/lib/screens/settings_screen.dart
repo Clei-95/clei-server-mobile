@@ -266,12 +266,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.system_update_rounded),
           title: Text('Versão instalada: $appVersion'),
-          subtitle: const Text('As versões novas vêm do servidor, pela tailnet', style: TextStyle(fontSize: 12)),
+          subtitle: Text(
+              switch (s.updateSource) {
+                'server' => 'Busca versões novas no servidor, pela tailnet',
+                'both' => 'Busca no GitHub e no servidor (usa a mais nova)',
+                _ => 'Busca versões novas no GitHub',
+              },
+              style: const TextStyle(fontSize: 12)),
           trailing: _checking
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
               : TextButton(onPressed: _checkUpdate, child: const Text('Procurar')),
         ),
-        if (s.servers.length > 1)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'github', label: Text('GitHub'), icon: Icon(Icons.public_rounded)),
+              ButtonSegment(value: 'server', label: Text('Servidor'), icon: Icon(Icons.dns_rounded)),
+              ButtonSegment(value: 'both', label: Text('Os dois')),
+            ],
+            selected: {s.updateSource},
+            onSelectionChanged: (v) => setState(() => s.updateSource = v.first),
+          ),
+        ),
+        if (s.updateSource != 'github' && s.servers.length > 1)
           DropdownButtonFormField<String>(
             initialValue: Updates.instance.server?.id,
             decoration: const InputDecoration(labelText: 'Servidor com as atualizações'),
@@ -279,7 +297,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (v) => setState(() => s.updateServerId = v ?? ''),
           ),
         const SizedBox(height: 10),
-        _field(_updDir, 'Pasta no servidor', hint: 'relativa à pasta pessoal, ex.: clei-server-mobile'),
+        if (s.updateSource != 'github')
+          _field(_updDir, 'Pasta no servidor', hint: 'relativa à pasta pessoal, ex.: clei-server-mobile'),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Procurar ao abrir o app'),
