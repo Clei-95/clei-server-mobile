@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/core.dart';
 import 'fs.dart';
+import '../../i18n.dart';
 
 /// Uma operação demorada (copiar, mover, compactar...) rodando em segundo plano.
 class FileTask {
@@ -47,7 +48,7 @@ class FileTask {
   /// "12,3 MB de 40 MB · 2,1 MB/s"
   String get bytesText {
     if (totalBytes <= 0) return '';
-    final s = '${fmtSize(doneBytes)} de ${fmtSize(totalBytes)}';
+    final s = tr('{0} de {1}', [fmtSize(doneBytes), fmtSize(totalBytes)]);
     return speed > 0 && !done ? '$s · ${fmtSize(speed.round())}/s' : s;
   }
 
@@ -98,7 +99,7 @@ class FileTasks extends ChangeNotifier {
       if (!t.done && now.difference(t._notifAt).inMilliseconds < 900) continue;
       t._notifAt = now;
       final text = t.done
-          ? (t.cancelled ? 'Cancelado' : (t.error ?? 'Concluído'))
+          ? (t.cancelled ? tr('Cancelado') : (t.error ?? tr('Concluído')))
           : [t.detail, t.bytesText].where((x) => x.isNotEmpty).join(' · ');
       core
           .taskNotify(t.id, t.title, text, t.progress == null ? -1 : (t.progress! * 100).round(),
@@ -129,9 +130,9 @@ class FileTasks extends ChangeNotifier {
     () async {
       try {
         await body(t);
-        if (t.cancelled) t.error = 'Cancelado';
+        if (t.cancelled) t.error = tr('Cancelado');
       } catch (e) {
-        t.error = t.cancelled ? 'Cancelado' : friendlyError(e);
+        t.error = t.cancelled ? tr('Cancelado') : friendlyError(e);
       }
       t.done = true;
       t.progress = 1;
@@ -155,10 +156,10 @@ String freeName(String name, Set<String> taken) {
   final base = dot > 0 ? name.substring(0, dot) : name;
   final ext = dot > 0 ? name.substring(dot) : '';
   var n = 1;
-  var c = '$base (cópia)$ext';
+  var c = tr('{0} (cópia){1}', [base, ext]);
   while (taken.contains(c)) {
     n++;
-    c = '$base (cópia $n)$ext';
+    c = tr('{0} (cópia {1}){2}', [base, n, ext]);
   }
   return c;
 }
@@ -205,10 +206,10 @@ Future<void> transferItems(FileTask t, Fs src, List<RemoteFile> items, Fs dst, S
 
   for (final f in items) {
     i++;
-    t.detail = '${f.name} ($i de ${items.length})';
+    t.detail = tr('{0} ({1} de {2})', [f.name, i, items.length]);
     FileTasks.instance.update();
     if (same && f.dir && (dstDir == f.path || dstDir.startsWith('${f.path}/'))) {
-      throw Exception('não dá para colocar uma pasta dentro dela mesma');
+      throw Exception(tr('não dá para colocar uma pasta dentro dela mesma'));
     }
     var name = f.name;
     if (same && dirOf(f.path) == dstDir) {

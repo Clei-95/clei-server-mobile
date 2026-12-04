@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/core.dart';
 import '../core/settings.dart';
 import '../theme.dart';
+import '../i18n.dart';
 
 /// Lista as máquinas da tailnet para escolher um servidor.
 /// Devolve o [TailnetPeer] escolhido (ou null).
@@ -44,9 +45,9 @@ class _ServerPickerScreenState extends State<ServerPickerScreen> {
 
   String _ago(DateTime t) {
     final d = DateTime.now().difference(t);
-    if (d.inDays > 0) return 'há ${d.inDays}d';
-    if (d.inHours > 0) return 'há ${d.inHours}h';
-    return 'há ${d.inMinutes}min';
+    if (d.inDays > 0) return tr('há {0}d', [d.inDays]);
+    if (d.inHours > 0) return tr('há {0}h', [d.inHours]);
+    return tr('há {0}min', [d.inMinutes]);
   }
 
   @override
@@ -57,7 +58,7 @@ class _ServerPickerScreenState extends State<ServerPickerScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Escolher máquina'),
+        title: Text(tr('Escolher máquina')),
         actions: [IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _load)],
       ),
       body: _error != null
@@ -69,7 +70,7 @@ class _ServerPickerScreenState extends State<ServerPickerScreen> {
                   children: [
                     Padding(
                       padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
-                      child: Text('Máquinas da sua tailnet. Escolha a que você quer gerenciar.',
+                      child: Text(tr('Máquinas da sua tailnet. Escolha a que você quer gerenciar.'),
                           style: TextStyle(color: CleiColors.muted)),
                     ),
                     for (final p in peers)
@@ -106,7 +107,7 @@ class _ServerPickerScreenState extends State<ServerPickerScreen> {
                     if (offlineCount > 0)
                       TextButton(
                         onPressed: () => setState(() => _showOffline = !_showOffline),
-                        child: Text(_showOffline ? 'Esconder offline' : 'Mostrar $offlineCount offline'),
+                        child: Text(_showOffline ? tr('Esconder offline') : tr('Mostrar {0} offline', [offlineCount])),
                       ),
                   ],
                 ),

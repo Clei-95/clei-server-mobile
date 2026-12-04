@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'i18n.dart';
+
 /// Uma tecla da barra do terminal.
 class TermKey {
   final String id;
   final String? label;
   final IconData? icon;
   final String seq; // vazio para modificadores (ctrl/alt)
-  final String desc;
-  const TermKey(this.id, this.desc, {this.label, this.icon, this.seq = ''});
+  final String _desc;
+  String get desc => tr(_desc);
+  const TermKey(this.id, this._desc, {this.label, this.icon, this.seq = ''});
   bool get isModifier => id == 'ctrl' || id == 'alt';
 }
 

@@ -37,8 +37,8 @@ class TerminalService : Service() {
             val nm = c.getSystemService(NotificationManager::class.java)
             if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL, "Sessões SSH", NotificationManager.IMPORTANCE_LOW).apply {
-                        description = "Mantém os terminais conectados em segundo plano"
+                    NotificationChannel(CHANNEL, Lang.t(c, "Sessões SSH", "SSH sessions"), NotificationManager.IMPORTANCE_LOW).apply {
+                        description = Lang.t(c, "Mantém os terminais conectados em segundo plano", "Keeps terminals connected in the background")
                         setShowBadge(false)
                     })
             }
@@ -49,7 +49,8 @@ class TerminalService : Service() {
                 @Suppress("DEPRECATION") Notification.Builder(c)
             return b.setSmallIcon(R.drawable.ic_stat_terminal)
                 .setContentTitle("Clei Server")
-                .setContentText(if (count == 1) "1 sessão SSH ativa" else "$count sessões SSH ativas")
+                .setContentText(if (count == 1) Lang.t(c, "1 sessão SSH ativa", "1 active SSH session")
+                    else Lang.t(c, "$count sessões SSH ativas", "$count active SSH sessions"))
                 .setOngoing(true)
                 .setContentIntent(open)
                 .build()

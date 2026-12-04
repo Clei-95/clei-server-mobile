@@ -34,7 +34,7 @@ object Updater {
     fun inspect(c: Context, path: String): Map<String, Any?> {
         val pm = c.packageManager
         val flags = PackageManager.GET_SIGNING_CERTIFICATES
-        val apk = pm.getPackageArchiveInfo(path, flags) ?: throw IllegalStateException("O arquivo não é um APK válido")
+        val apk = pm.getPackageArchiveInfo(path, flags) ?: throw IllegalStateException(Lang.t(c, "O arquivo não é um APK válido", "The file is not a valid APK"))
         val mine = pm.getPackageInfo(c.packageName, flags)
         val apkSigners = signers(apk)
         val mySigners = signers(mine)
@@ -109,7 +109,7 @@ class InstallResultReceiver : BroadcastReceiver() {
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $st"
                 Diagnostics.log("atualização: falhou ($msg)")
-                TaskNotifier.show(c, 9901, "Atualização não instalada", msg, 0, true, true)
+                TaskNotifier.show(c, 9901, Lang.t(c, "Atualização não instalada", "Update not installed"), msg, 0, true, true)
             }
         }
     }

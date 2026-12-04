@@ -5,6 +5,7 @@ import '../core/core.dart';
 import '../core/settings.dart';
 import '../theme.dart';
 import '../widgets/clei_header.dart';
+import '../i18n.dart';
 
 /// Alertas do servidor: liga/desliga, limites e últimos avisos.
 class AlertsScreen extends StatefulWidget {
@@ -61,39 +62,39 @@ class _AlertsScreenState extends State<AlertsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Ativar alertas'),
+        title: Text(tr('Ativar alertas')),
         content: Text(
-          'No servidor ${_s.name} o app vai:\n'
-          '• criar o container "clei-ntfy" (porta ${_s.alertPort}), que guarda os avisos;\n'
-          '• instalar um script em ~/.local/share/clei e agendar no cron do usuário a cada 5 min.\n\n'
-          'O celular confere os avisos pela tailnet a cada ~15 min, mesmo com o app fechado. '
-          'Nenhuma senha é usada em segundo plano.',
+          tr('No servidor {0} o app vai:\n'
+              '• criar o container "clei-ntfy" (porta {1}), que guarda os avisos;\n'
+              '• instalar um script em ~/.local/share/clei e agendar no cron do usuário a cada 5 min.\n\n'
+              'O celular confere os avisos pela tailnet a cada ~15 min, mesmo com o app fechado. '
+              'Nenhuma senha é usada em segundo plano.', [_s.name, _s.alertPort]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Ativar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Ativar'))),
         ],
       ),
     );
     if (ok != true) return;
     await CleiCore.instance.requestNotifications().catchError((_) {});
-    await _do(() => ServerAlerts.install(_s), 'Alertas ativados. Um aviso de teste foi enviado.');
+    await _do(() => ServerAlerts.install(_s), tr('Alertas ativados. Um aviso de teste foi enviado.'));
   }
 
   Future<void> _disable() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Desativar alertas?'),
-        content: const Text('Remove o container clei-ntfy, o script e a linha do cron no servidor.'),
+        title: Text(tr('Desativar alertas?')),
+        content: Text(tr('Remove o container clei-ntfy, o script e a linha do cron no servidor.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Desativar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Desativar'))),
         ],
       ),
     );
     if (ok != true) return;
-    await _do(() => ServerAlerts.uninstall(_s), 'Alertas desativados');
+    await _do(() => ServerAlerts.uninstall(_s), tr('Alertas desativados'));
     setState(() => _recent = null);
   }
 
@@ -117,10 +118,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
 
   String _ago(DateTime t) {
     final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'agora';
-    if (d.inHours < 1) return 'há ${d.inMinutes} min';
-    if (d.inDays < 1) return 'há ${d.inHours} h';
-    return 'há ${d.inDays} d';
+    if (d.inMinutes < 1) return tr('agora');
+    if (d.inHours < 1) return tr('há {0} min', [d.inMinutes]);
+    if (d.inDays < 1) return tr('há {0} h', [d.inHours]);
+    return tr('há {0} d', [d.inDays]);
   }
 
   @override
@@ -128,38 +129,38 @@ class _AlertsScreenState extends State<AlertsScreen> {
     return Scaffold(
       appBar: CleiHeader(
         icon: Icons.notifications_active_rounded,
-        title: 'Alertas',
+        title: tr('Alertas'),
         subtitle: _s.name,
         onClose: () => Navigator.pop(context),
         progress: _busy ? 0 : null,
         actions: [
-          if (_on) IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: 'Atualizar', onPressed: _loadRecent),
+          if (_on) IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: tr('Atualizar'), onPressed: _loadRecent),
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(
           child: SwitchListTile(
-            title: const Text('Avisar no celular'),
-            subtitle: Text(_on ? 'Ativo · confere a cada ~15 min' : 'Desligado',
+            title: Text(tr('Avisar no celular')),
+            subtitle: Text(_on ? tr('Ativo · confere a cada ~15 min') : tr('Desligado'),
                 style: TextStyle(fontSize: 12, color: _on ? CleiColors.ok : CleiColors.muted)),
             value: _on,
             onChanged: _busy ? null : (v) => v ? _enable() : _disable(),
           ),
         ),
         const SizedBox(height: 16),
-        Text('QUANDO AVISAR', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CleiColors.muted)),
+        Text(tr('QUANDO AVISAR'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CleiColors.muted)),
         const SizedBox(height: 6),
-        _slider('Disco acima de', _s.alertDisk, (v) => _s.alertDisk = v),
-        _slider('RAM acima de', _s.alertMem, (v) => _s.alertMem = v),
+        _slider(tr('Disco acima de'), _s.alertDisk, (v) => _s.alertDisk = v),
+        _slider(tr('RAM acima de'), _s.alertMem, (v) => _s.alertMem = v),
         SwitchListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-          title: const Text('Container parou ou reinicia em loop'),
+          title: Text(tr('Container parou ou reinicia em loop')),
           value: _s.alertContainers,
           onChanged: _busy ? null : (v) => setState(() => _s.alertContainers = v),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text('Servidor sem resposta na tailnet também gera aviso (pelo próprio celular).',
+          child: Text(tr('Servidor sem resposta na tailnet também gera aviso (pelo próprio celular).'),
               style: TextStyle(fontSize: 12, color: CleiColors.muted)),
         ),
         const SizedBox(height: 12),
@@ -168,34 +169,34 @@ class _AlertsScreenState extends State<AlertsScreen> {
             onPressed: _busy
                 ? null
                 : () => _on
-                    ? _do(() => ServerAlerts.install(_s), 'Limites salvos no servidor')
-                    : _do(() => AppSettings.instance.save(), 'Salvo'),
+                    ? _do(() => ServerAlerts.install(_s), tr('Limites salvos no servidor'))
+                    : _do(() => AppSettings.instance.save(), tr('Salvo')),
             icon: const Icon(Icons.save_rounded),
-            label: Text(_on ? 'Salvar no servidor' : 'Salvar'),
+            label: Text(_on ? tr('Salvar no servidor') : tr('Salvar')),
           ),
           if (_on)
             OutlinedButton.icon(
-              onPressed: _busy ? null : () => _do(() => ServerAlerts.test(_s), 'Teste enviado'),
+              onPressed: _busy ? null : () => _do(() => ServerAlerts.test(_s), tr('Teste enviado')),
               icon: const Icon(Icons.send_rounded),
-              label: const Text('Enviar teste'),
+              label: Text(tr('Enviar teste')),
             ),
           if (_on)
             OutlinedButton.icon(
-              onPressed: _busy ? null : () => _do(() => ServerAlerts.runNow(_s), 'Verificação feita'),
+              onPressed: _busy ? null : () => _do(() => ServerAlerts.runNow(_s), tr('Verificação feita')),
               icon: const Icon(Icons.fact_check_rounded),
-              label: const Text('Verificar agora'),
+              label: Text(tr('Verificar agora')),
             ),
         ]),
         if (_on) ...[
           const SizedBox(height: 24),
-          Text('ÚLTIMAS 48 HORAS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CleiColors.muted)),
+          Text(tr('ÚLTIMAS 48 HORAS'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CleiColors.muted)),
           const SizedBox(height: 6),
           if (_recentError != null)
             Text(_recentError!, style: TextStyle(color: CleiColors.bad, fontSize: 12))
           else if (_recent == null)
             const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
           else if (_recent!.isEmpty)
-            Text('Nenhum aviso', style: TextStyle(color: CleiColors.muted))
+            Text(tr('Nenhum aviso'), style: TextStyle(color: CleiColors.muted))
           else
             for (final a in _recent!)
               ListTile(

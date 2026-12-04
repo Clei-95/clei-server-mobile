@@ -94,14 +94,17 @@ class AlertsWorker(private val ctx: Context) {
                     ev.optInt("priority", 3), name)
             }
             val e = prefs.edit().putString("since_$id", last).putInt("fails_$id", 0)
-            if (fails >= DOWN_AFTER) notify(ctx, ("up$id").hashCode(), "$name respondeu de novo",
-                "O servidor voltou a responder na tailnet.", 2, name)
+            if (fails >= DOWN_AFTER) notify(ctx, ("up$id").hashCode(),
+                Lang.t(ctx, "$name respondeu de novo", "$name is responding again"),
+                Lang.t(ctx, "O servidor voltou a responder na tailnet.", "The server is responding on the tailnet again."), 2, name)
             e.apply()
         } catch (e: Exception) {
             val n = fails + 1
             prefs.edit().putInt("fails_$id", n).apply()
-            if (n == DOWN_AFTER) notify(ctx, ("down$id").hashCode(), "$name não responde",
-                "Os alertas não puderam ser lidos nas duas últimas tentativas (${e.message}).", 4, name)
+            if (n == DOWN_AFTER) notify(ctx, ("down$id").hashCode(),
+                Lang.t(ctx, "$name não responde", "$name is not responding"),
+                Lang.t(ctx, "Os alertas não puderam ser lidos nas duas últimas tentativas (${e.message}).",
+                    "Alerts couldn't be read in the last two attempts (${e.message})."), 4, name)
         }
     }
 
@@ -146,10 +149,10 @@ class AlertsWorker(private val ctx: Context) {
 
         fun notify(c: Context, id: Int, title: String, text: String, priority: Int, server: String) {
             val nm = c.getSystemService(NotificationManager::class.java)
-            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
+            if (Build.VERSION.SDK_INT >= 26) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL, "Alertas dos servidores", NotificationManager.IMPORTANCE_HIGH).apply {
-                        description = "Disco cheio, container parado, servidor fora do ar..."
+                    NotificationChannel(CHANNEL, Lang.t(c, "Alertas dos servidores", "Server alerts"), NotificationManager.IMPORTANCE_HIGH).apply {
+                        description = Lang.t(c, "Disco cheio, container parado, servidor fora do ar...", "Full disk, stopped container, server down...")
                     })
             }
             val open = PendingIntent.getActivity(

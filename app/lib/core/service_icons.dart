@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../screens/files/fs.dart';
 import '../theme.dart';
 import 'settings.dart';
+import '../i18n.dart';
 
 /// Ícones de serviço.
 ///
@@ -143,7 +144,7 @@ class IconLibrary {
       final b = BytesBuilder(copy: false);
       await for (final chunk in res) {
         b.add(chunk);
-        if (b.length > 8 << 20) throw const HttpException('Arquivo grande demais');
+        if (b.length > 8 << 20) throw HttpException(tr('Arquivo grande demais'));
       }
       return b.takeBytes();
     } finally {

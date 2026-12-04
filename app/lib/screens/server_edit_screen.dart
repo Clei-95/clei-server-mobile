@@ -7,6 +7,7 @@ import '../theme.dart';
 import 'discover_services_screen.dart';
 import 'icon_picker_screen.dart';
 import 'server_picker_screen.dart';
+import '../i18n.dart';
 
 /// Cria ou edita um servidor (SSH + serviços web).
 class ServerEditScreen extends StatefulWidget {
@@ -69,7 +70,7 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
   Future<void> _save() async {
     final host = _host.text.trim();
     if (host.isEmpty) {
-      _snack('Informe o host');
+      _snack(tr('Informe o host'));
       return;
     }
     if (host != s.host) _fingerprint = '';
@@ -95,11 +96,11 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('Remover ${s.name}?'),
-        content: const Text('Remove o servidor do app (não mexe na máquina nem na tailnet).'),
+        title: Text(tr('Remover {0}?', [s.name])),
+        content: Text(tr('Remove o servidor do app (não mexe na máquina nem na tailnet).')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remover')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Remover'))),
         ],
       ),
     );
@@ -119,15 +120,15 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (context, set) => AlertDialog(
-          title: Text(svc == null ? 'Novo serviço' : 'Editar serviço'),
+          title: Text(svc == null ? tr('Novo serviço') : tr('Editar serviço')),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'Nome')),
+              TextField(controller: name, decoration: InputDecoration(labelText: tr('Nome'))),
               const SizedBox(height: 10),
-              TextField(controller: url, decoration: const InputDecoration(labelText: 'URL (na tailnet)')),
+              TextField(controller: url, decoration: InputDecoration(labelText: tr('URL (na tailnet)'))),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Aceitar certificado autoassinado'),
+                title: Text(tr('Aceitar certificado autoassinado')),
                 value: insecure,
                 onChanged: (v) => set(() => insecure = v),
               ),
@@ -162,7 +163,7 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
                       }
                     },
                     icon: const Icon(Icons.image_search_rounded),
-                    label: const Text('Escolher ícone'),
+                    label: Text(tr('Escolher ícone')),
                   ),
                 ),
               ]),
@@ -172,9 +173,9 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
             if (svc != null)
               TextButton(
                 onPressed: () => Navigator.pop(context, 'delete'),
-                child: Text('Remover', style: TextStyle(color: CleiColors.bad)),
+                child: Text(tr('Remover'), style: TextStyle(color: CleiColors.bad)),
               ),
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
             TextButton(onPressed: () => Navigator.pop(context, 'save'), child: const Text('OK')),
           ],
         ),
@@ -221,10 +222,10 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
         }
       }
       _snack(n == 0
-          ? 'Nenhum ícone novo encontrado. Toque num serviço para escolher.'
-          : '$n ícone(s) aplicado(s). Toque em Salvar para manter.');
+          ? tr('Nenhum ícone novo encontrado. Toque num serviço para escolher.')
+          : tr('{0} ícone(s) aplicado(s). Toque em Salvar para manter.', [n]));
     } catch (e) {
-      _snack('Não foi possível baixar os ícones: ${friendlyError(e)}');
+      _snack(tr('Não foi possível baixar os ícones: {0}', [friendlyError(e)]));
     } finally {
       if (mounted) setState(() => _suggesting = false);
     }
@@ -237,7 +238,7 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
     );
     if (found == null || found.isEmpty) return;
     setState(() => _services.addAll(found));
-    _snack('${found.length} serviço(s) adicionado(s). Toque em Salvar para manter.');
+    _snack(tr('{0} serviço(s) adicionado(s). Toque em Salvar para manter.', [found.length]));
   }
 
   SshTarget _target({String? key, String? password}) => SshTarget(
@@ -253,19 +254,19 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
   /// authorized_keys do servidor (usando o acesso atual) e testa o login só com ela.
   Future<void> _generateKey() async {
     if (_host.text.trim().isEmpty || _user.text.trim().isEmpty) {
-      _snack('Preencha host e usuário primeiro');
+      _snack(tr('Preencha host e usuário primeiro'));
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Gerar chave SSH'),
-        content: const Text('Cria uma chave Ed25519 no celular e adiciona a parte pública em '
+        title: Text(tr('Gerar chave SSH')),
+        content: Text(tr('Cria uma chave Ed25519 no celular e adiciona a parte pública em '
             '~/.ssh/authorized_keys do servidor, usando a senha ou chave atuais. '
-            'Depois testa o login só com a chave nova.'),
+            'Depois testa o login só com a chave nova.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Gerar e instalar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Gerar e instalar'))),
         ],
       ),
     );
@@ -294,19 +295,19 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
           (await showDialog<bool>(
                 context: context,
                 builder: (_) => AlertDialog(
-                  title: const Text('Chave instalada ✓'),
-                  content: const Text('O login com a chave funcionou. Apagar a senha salva no app?'),
+                  title: Text(tr('Chave instalada ✓')),
+                  content: Text(tr('O login com a chave funcionou. Apagar a senha salva no app?')),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Manter')),
-                    FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Apagar senha')),
+                    TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Manter'))),
+                    FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Apagar senha'))),
                   ],
                 ),
               ) ??
               false);
       if (drop) setState(() => _pass.clear());
-      _snack('Chave instalada. Toque em Salvar para guardar.');
+      _snack(tr('Chave instalada. Toque em Salvar para guardar.'));
     } catch (e) {
-      _snack('Falhou: ${friendlyError(e)}');
+      _snack(tr('Falhou: {0}', [friendlyError(e)]));
     } finally {
       if (mounted) setState(() => _installing = false);
     }
@@ -337,27 +338,27 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isNew ? 'Novo servidor' : s.name),
-        actions: [TextButton(onPressed: _save, child: const Text('Salvar'))],
+        title: Text(_isNew ? tr('Novo servidor') : s.name),
+        actions: [TextButton(onPressed: _save, child: Text(tr('Salvar')))],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        _section('Máquina'),
-        _field(_host, 'Host na tailnet',
-            hint: 'nome MagicDNS ou 100.x.y.z',
+        _section(tr('Máquina')),
+        _field(_host, tr('Host na tailnet'),
+            hint: tr('nome MagicDNS ou 100.x.y.z'),
             suffix: IconButton(
               icon: const Icon(Icons.list_alt_rounded),
-              tooltip: 'Escolher da tailnet',
+              tooltip: tr('Escolher da tailnet'),
               onPressed: _pickHost,
             )),
-        _field(_name, 'Nome exibido'),
+        _field(_name, tr('Nome exibido')),
         _section('SSH / SFTP'),
         Row(children: [
-          Expanded(flex: 2, child: _field(_user, 'Usuário')),
+          Expanded(flex: 2, child: _field(_user, tr('Usuário'))),
           const SizedBox(width: 10),
-          Expanded(child: _field(_port, 'Porta', type: TextInputType.number)),
+          Expanded(child: _field(_port, tr('Porta'), type: TextInputType.number)),
         ]),
-        _field(_pass, 'Senha', obscure: true),
-        _field(_key, 'Chave privada (PEM, opcional)', lines: 4, hint: '-----BEGIN OPENSSH PRIVATE KEY-----'),
+        _field(_pass, tr('Senha'), obscure: true),
+        _field(_key, tr('Chave privada (PEM, opcional)'), lines: 4, hint: '-----BEGIN OPENSSH PRIVATE KEY-----'),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -365,31 +366,31 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
             icon: _installing
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.key_rounded),
-            label: const Text('Gerar chave e instalar no servidor'),
+            label: Text(tr('Gerar chave e instalar no servidor')),
           ),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Usar tmux no terminal'),
-          subtitle: const Text('A sessão continua rodando no servidor se a conexão cair'),
+          title: Text(tr('Usar tmux no terminal')),
+          subtitle: Text(tr('A sessão continua rodando no servidor se a conexão cair')),
           value: _useTmux,
           onChanged: (v) => setState(() => _useTmux = v),
         ),
         Text(
-          'Com Tailscale SSH ativo no servidor, deixe chave e senha vazias.',
+          tr('Com Tailscale SSH ativo no servidor, deixe chave e senha vazias.'),
           style: TextStyle(color: CleiColors.muted, fontSize: 12),
         ),
         if (_fingerprint.isNotEmpty)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Chave do servidor confiada'),
+            title: Text(tr('Chave do servidor confiada')),
             subtitle: Text(_fingerprint, style: const TextStyle(fontSize: 11)),
             trailing: TextButton(
               onPressed: () => setState(() => _fingerprint = ''),
-              child: const Text('Esquecer'),
+              child: Text(tr('Esquecer')),
             ),
           ),
-        _section('Serviços web'),
+        _section(tr('Serviços web')),
         for (final svc in _services)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -403,13 +404,13 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
           TextButton.icon(
             onPressed: () => _editService(),
             icon: const Icon(Icons.add),
-            label: const Text('Adicionar serviço'),
+            label: Text(tr('Adicionar serviço')),
           ),
           if (!_isNew)
             TextButton.icon(
               onPressed: _discover,
               icon: const Icon(Icons.travel_explore_rounded),
-              label: const Text('Encontrar no servidor'),
+              label: Text(tr('Encontrar no servidor')),
             ),
           if (_services.isNotEmpty)
             TextButton.icon(
@@ -417,7 +418,7 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
               icon: _suggesting
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.auto_awesome_rounded),
-              label: const Text('Sugerir ícones'),
+              label: Text(tr('Sugerir ícones')),
             ),
         ]),
         if (!_isNew) ...[
@@ -425,7 +426,7 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
           OutlinedButton.icon(
             onPressed: _delete,
             icon: Icon(Icons.delete_outline_rounded, color: CleiColors.bad),
-            label: Text('Remover servidor', style: TextStyle(color: CleiColors.bad)),
+            label: Text(tr('Remover servidor'), style: TextStyle(color: CleiColors.bad)),
           ),
         ],
         const SizedBox(height: 40),

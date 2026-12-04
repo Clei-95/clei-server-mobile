@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/clei_header.dart';
 import 'files/fs.dart';
 import 'system_services_screen.dart' show Sudo;
+import '../i18n.dart';
 
 class _Log {
   final DateTime time;
@@ -133,7 +134,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
       _logs = logs;
       if (logs.isEmpty && warn != null) _error = warn;
       if (warn != null && warn.contains('insufficient permissions') && !_sudo) {
-        _error = 'Seu usuário não pode ler todos os logs. Toque em "Usar sudo".';
+        _error = tr('Seu usuário não pode ler todos os logs. Toque em "Usar sudo".');
       }
     } catch (e) {
       if ('$e'.contains('cancelado')) {
@@ -194,8 +195,8 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
     final now = DateTime.now();
     final d = DateTime(t.year, t.month, t.day);
     final today = DateTime(now.year, now.month, now.day);
-    if (d == today) return 'Hoje';
-    if (d == today.subtract(const Duration(days: 1))) return 'Ontem';
+    if (d == today) return tr('Hoje');
+    if (d == today.subtract(const Duration(days: 1))) return tr('Ontem');
     return '${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}';
   }
 
@@ -226,7 +227,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                     Navigator.pop(ctx);
                   },
                   icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: const Text('Copiar'),
+                  label: Text(tr('Copiar')),
                 ),
                 if (e.source.isNotEmpty)
                   OutlinedButton.icon(
@@ -241,7 +242,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                       }
                     },
                     icon: const Icon(Icons.filter_alt_rounded, size: 18),
-                    label: Text('Só ${e.source}'),
+                    label: Text(tr('Só {0}', [e.source])),
                   ),
               ]),
             ]),
@@ -271,14 +272,14 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
     return Scaffold(
       appBar: CleiHeader(
         icon: Icons.receipt_long_rounded,
-        title: 'Logs do sistema',
-        subtitle: _unit == null ? widget.server.name : (_unit == 'kernel' ? 'Kernel' : _unit),
+        title: tr('Logs do sistema'),
+        subtitle: _unit == null ? widget.server.name : (_unit == 'kernel' ? tr('Kernel') : _unit),
         onClose: () => Navigator.pop(context),
         progress: _busy ? 0 : null,
         actions: [
           IconButton(
             icon: Icon(_searching ? Icons.search_off_rounded : Icons.search_rounded),
-            tooltip: 'Buscar',
+            tooltip: tr('Buscar'),
             onPressed: () {
               setState(() => _searching = !_searching);
               if (!_searching && _search.text.isNotEmpty) _set(() => _search.clear());
@@ -287,21 +288,21 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
           IconButton(
             icon: Icon(_live ? Icons.pause_circle_rounded : Icons.play_circle_outline_rounded,
                 color: _live ? CleiColors.ok : null),
-            tooltip: _live ? 'Pausar' : 'Ao vivo',
+            tooltip: _live ? tr('Pausar') : tr('Ao vivo'),
             onPressed: _toggleLive,
           ),
         ],
         strip: SizedBox(
           height: 42,
           child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
-            _chip('Erros', _prio == 3, () => _set(() => _prio = 3)),
-            _chip('Avisos', _prio == 4, () => _set(() => _prio = 4)),
-            _chip('Tudo', _prio == 7, () => _set(() => _prio = 7)),
+            _chip(tr('Erros'), _prio == 3, () => _set(() => _prio = 3)),
+            _chip(tr('Avisos'), _prio == 4, () => _set(() => _prio = 4)),
+            _chip(tr('Tudo'), _prio == 7, () => _set(() => _prio = 7)),
             const SizedBox(width: 8),
             _chip('1 h', _since == '1h', () => _set(() => _since = '1h')),
             _chip('24 h', _since == '24h', () => _set(() => _since = '24h')),
-            _chip('7 dias', _since == '7d', () => _set(() => _since = '7d')),
-            _chip('Desde o boot', _since == 'boot', () => _set(() => _since = 'boot')),
+            _chip(tr('7 dias'), _since == '7d', () => _set(() => _since = '7d')),
+            _chip(tr('Desde o boot'), _since == 'boot', () => _set(() => _since = 'boot')),
           ]),
         ),
       ),
@@ -313,7 +314,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
               controller: _search,
               autofocus: true,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Texto ou expressão (ex.: error|fail)'),
+              decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: tr('Texto ou expressão (ex.: error|fail)')),
               onSubmitted: (_) => _load(),
             ),
           ),
@@ -325,7 +326,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                 onPressed: _pickUnit,
                 icon: const Icon(Icons.filter_list_rounded, size: 18),
                 label: Text(
-                  _unit == null ? 'Todos os serviços' : (_unit == 'kernel' ? 'Kernel' : _unit!),
+                  _unit == null ? tr('Todos os serviços') : (_unit == 'kernel' ? tr('Kernel') : _unit!),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -348,7 +349,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                   ? Center(
                       child: _busy
                           ? const CircularProgressIndicator()
-                          : Text('Nada nesse período', style: TextStyle(color: CleiColors.muted)))
+                          : Text(tr('Nada nesse período'), style: TextStyle(color: CleiColors.muted)))
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.builder(
@@ -423,7 +424,7 @@ class _UnitPickerState extends State<_UnitPicker> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: TextField(
             controller: _q,
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Filtrar serviços'),
+            decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: tr('Filtrar serviços')),
             onChanged: (_) => setState(() {}),
           ),
         ),
@@ -432,13 +433,13 @@ class _UnitPickerState extends State<_UnitPicker> {
             if (q.isEmpty) ...[
               ListTile(
                 leading: const Icon(Icons.all_inclusive_rounded),
-                title: const Text('Todos os serviços'),
+                title: Text(tr('Todos os serviços')),
                 selected: widget.current == null,
                 onTap: () => Navigator.pop(context, '*'),
               ),
               ListTile(
                 leading: const Icon(Icons.memory_rounded),
-                title: const Text('Kernel'),
+                title: Text(tr('Kernel')),
                 selected: widget.current == 'kernel',
                 onTap: () => Navigator.pop(context, 'kernel'),
               ),

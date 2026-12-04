@@ -64,7 +64,7 @@ object PublicFiles {
             setDataAndType(uri, c.contentResolver.getType(uri) ?: mimeOf(name))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        c.startActivity(Intent.createChooser(intent, "Abrir com").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        c.startActivity(Intent.createChooser(intent, Lang.t(c, "Abrir com", "Open with")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private fun uriFor(c: Context, f: File): Uri =
@@ -77,7 +77,7 @@ object PublicFiles {
             setDataAndType(uri, mimeOf(f.name))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        c.startActivity(Intent.createChooser(intent, "Abrir com").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        c.startActivity(Intent.createChooser(intent, Lang.t(c, "Abrir com", "Open with")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     /** Compartilha arquivos (e-mail, WhatsApp, Bluetooth...). */

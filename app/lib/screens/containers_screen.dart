@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/clei_header.dart';
 import 'files/fs.dart';
 import 'terminal_screen.dart';
+import '../i18n.dart';
 
 Color stateColor(String state) => switch (state) {
       'running' => CleiColors.ok,
@@ -21,16 +22,16 @@ Color stateColor(String state) => switch (state) {
     };
 
 String stateLabel(String state) => switch (state) {
-      'running' => 'rodando',
-      'paused' => 'pausado',
-      'restarting' => 'reiniciando',
-      'created' => 'criado',
-      'exited' => 'parado',
-      'dead' => 'morto',
+      'running' => tr('rodando'),
+      'paused' => tr('pausado'),
+      'restarting' => tr('reiniciando'),
+      'created' => tr('criado'),
+      'exited' => tr('parado'),
+      'dead' => tr('morto'),
       _ => state,
     };
 
-String fmtCpu(double c) => '${c.toStringAsFixed(c < 10 ? 1 : 0).replaceAll('.', ',')}%';
+String fmtCpu(double c) => '${c.toStringAsFixed(c < 10 ? 1 : 0).dec}%';
 
 /// Abre um terminal dentro do container (docker exec) numa aba nova.
 void openContainerShell(BuildContext context, ServerConfig server, String name) {
@@ -45,17 +46,17 @@ Future<bool> runContainerAction(BuildContext context, Docker docker, DockerConta
       context: context,
       builder: (_) => AlertDialog(
         title: Text('${action == 'stop' ? 'Parar' : 'Reiniciar'} ${c.name}?'),
-        content: Text(action == 'stop' ? 'O serviço fica fora do ar até você iniciar de novo.' : 'O serviço fica fora do ar por alguns segundos.'),
+        content: Text(action == 'stop' ? tr('O serviço fica fora do ar até você iniciar de novo.') : tr('O serviço fica fora do ar por alguns segundos.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action == 'stop' ? 'Parar' : 'Reiniciar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action == 'stop' ? tr('Parar') : tr('Reiniciar'))),
         ],
       ),
     );
     if (ok != true) return false;
   }
   final messenger = ScaffoldMessenger.of(context);
-  final verb = {'start': 'Iniciando', 'stop': 'Parando', 'restart': 'Reiniciando', 'pause': 'Pausando', 'unpause': 'Retomando'}[action];
+  final verb = {'start': tr('Iniciando'), 'stop': tr('Parando'), 'restart': tr('Reiniciando'), 'pause': tr('Pausando'), 'unpause': tr('Retomando')}[action];
   messenger.showSnackBar(SnackBar(content: Text('$verb ${c.name}…'), duration: const Duration(seconds: 20)));
   try {
     await docker.action(c.id, action);
@@ -155,11 +156,15 @@ class _ContainersScreenState extends State<ContainersScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('${a == 'start' ? 'Iniciar' : a == 'stop' ? 'Parar' : 'Reiniciar'} a stack $stack?'),
-        content: Text('${items.length} container(s).'),
+        title: Text(a == 'start'
+            ? tr('Iniciar a stack {0}?', [stack])
+            : a == 'stop'
+                ? tr('Parar a stack {0}?', [stack])
+                : tr('Reiniciar a stack {0}?', [stack])),
+        content: Text(tr('{0} container(s).', [items.length])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirmar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Confirmar'))),
         ],
       ),
     );
@@ -212,20 +217,20 @@ class _ContainersScreenState extends State<ContainersScreen> {
     return Scaffold(
       appBar: CleiHeader(
         icon: Icons.view_in_ar_rounded,
-        title: 'Containers',
-        subtitle: _list == null ? widget.server.name : '${widget.server.name} · $running de ${all.length} rodando',
+        title: tr('Containers'),
+        subtitle: _list == null ? widget.server.name : tr('{0} · {1} de {2} rodando', [widget.server.name, running, all.length]),
         progress: _loading ? 0 : null,
         onClose: () => Navigator.pop(context),
         actions: [
           IconButton(
             icon: Icon(_searching ? Icons.search_off_rounded : Icons.search_rounded),
-            tooltip: 'Buscar',
+            tooltip: tr('Buscar'),
             onPressed: () => setState(() {
               _searching = !_searching;
               if (!_searching) _search.clear();
             }),
           ),
-          IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: 'Atualizar', onPressed: _load),
+          IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: tr('Atualizar'), onPressed: _load),
         ],
         strip: _searching
             ? Padding(
@@ -235,8 +240,8 @@ class _ContainersScreenState extends State<ContainersScreen> {
                   autofocus: true,
                   onChanged: (_) => setState(() {}),
                   style: const TextStyle(fontSize: 14),
-                  decoration: const InputDecoration(
-                    hintText: 'Nome ou imagem',
+                  decoration: InputDecoration(
+                    hintText: tr('Nome ou imagem'),
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
@@ -246,9 +251,9 @@ class _ContainersScreenState extends State<ContainersScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 children: [
-                  chip('all', 'Todos (${all.length})'),
-                  chip('running', 'Rodando ($running)'),
-                  chip('stopped', 'Parados (${all.length - running})'),
+                  chip('all', tr('Todos ({0})', [all.length])),
+                  chip('running', tr('Rodando ({0})', [running])),
+                  chip('stopped', tr('Parados ({0})', [all.length - running])),
                 ],
               ),
       ),
@@ -263,7 +268,7 @@ class _ContainersScreenState extends State<ContainersScreen> {
                         const SizedBox(height: 10),
                         Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: CleiColors.bad)),
                         const SizedBox(height: 12),
-                        FilledButton(onPressed: _load, child: const Text('Tentar de novo')),
+                        FilledButton(onPressed: _load, child: Text(tr('Tentar de novo'))),
                       ]),
                     ),
             )
@@ -273,11 +278,11 @@ class _ContainersScreenState extends State<ContainersScreen> {
                 if (visible.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(40),
-                    child: Center(child: Text('Nenhum container', style: TextStyle(color: CleiColors.muted))),
+                    child: Center(child: Text(tr('Nenhum container'), style: TextStyle(color: CleiColors.muted))),
                   ),
                 for (final k in keys) ...[
                   _StackHeader(
-                    name: k.isEmpty ? 'Sem stack' : k,
+                    name: k.isEmpty ? tr('Sem stack') : k,
                     items: groups[k]!,
                     stats: _stats,
                     onAction: k.isEmpty ? null : (a) => _stackAction(k, groups[k]!, a),
@@ -336,12 +341,12 @@ class _StackHeader extends StatelessWidget {
         if (onAction != null)
           PopupMenuButton<String>(
             icon: Icon(Icons.more_horiz_rounded, color: CleiColors.muted),
-            tooltip: 'Ações da stack',
+            tooltip: tr('Ações da stack'),
             onSelected: onAction,
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'start', child: Text('Iniciar todos')),
-              PopupMenuItem(value: 'restart', child: Text('Reiniciar todos')),
-              PopupMenuItem(value: 'stop', child: Text('Parar todos')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'start', child: Text(tr('Iniciar todos'))),
+              PopupMenuItem(value: 'restart', child: Text(tr('Reiniciar todos'))),
+              PopupMenuItem(value: 'stop', child: Text(tr('Parar todos'))),
             ],
           ),
       ]),
@@ -416,12 +421,12 @@ class _ContainerRow extends StatelessWidget {
             icon: Icon(Icons.more_vert_rounded, color: CleiColors.muted),
             onSelected: (v) => v == 'shell' ? onShell() : onAction(v),
             itemBuilder: (_) => [
-              if (!c.running && !c.paused) const PopupMenuItem(value: 'start', child: Text('Iniciar')),
-              if (c.running) const PopupMenuItem(value: 'restart', child: Text('Reiniciar')),
-              if (c.running) const PopupMenuItem(value: 'stop', child: Text('Parar')),
-              if (c.running) const PopupMenuItem(value: 'pause', child: Text('Pausar')),
-              if (c.paused) const PopupMenuItem(value: 'unpause', child: Text('Retomar')),
-              if (c.running) const PopupMenuItem(value: 'shell', child: Text('Abrir terminal')),
+              if (!c.running && !c.paused) PopupMenuItem(value: 'start', child: Text(tr('Iniciar'))),
+              if (c.running) PopupMenuItem(value: 'restart', child: Text(tr('Reiniciar'))),
+              if (c.running) PopupMenuItem(value: 'stop', child: Text(tr('Parar'))),
+              if (c.running) PopupMenuItem(value: 'pause', child: Text(tr('Pausar'))),
+              if (c.paused) PopupMenuItem(value: 'unpause', child: Text(tr('Retomar'))),
+              if (c.running) PopupMenuItem(value: 'shell', child: Text(tr('Abrir terminal'))),
             ],
           ),
         ]),
@@ -588,19 +593,19 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> with Sing
           if (c.running)
             IconButton(
               icon: const Icon(Icons.terminal_rounded),
-              tooltip: 'Abrir terminal no container',
+              tooltip: tr('Abrir terminal no container'),
               onPressed: () => openContainerShell(context, widget.server, c.name),
             ),
         ],
         strip: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
           StripButton(Icons.play_arrow_rounded,
-              tooltip: 'Iniciar', onPressed: !c.running && !c.paused ? () => _act('start') : null),
-          StripButton(Icons.restart_alt_rounded, tooltip: 'Reiniciar', onPressed: c.running ? () => _act('restart') : null),
-          StripButton(Icons.stop_rounded, tooltip: 'Parar', onPressed: c.running ? () => _act('stop') : null),
+              tooltip: tr('Iniciar'), onPressed: !c.running && !c.paused ? () => _act('start') : null),
+          StripButton(Icons.restart_alt_rounded, tooltip: tr('Reiniciar'), onPressed: c.running ? () => _act('restart') : null),
+          StripButton(Icons.stop_rounded, tooltip: tr('Parar'), onPressed: c.running ? () => _act('stop') : null),
           StripButton(c.paused ? Icons.play_circle_outline_rounded : Icons.pause_rounded,
-              tooltip: c.paused ? 'Retomar' : 'Pausar',
+              tooltip: c.paused ? tr('Retomar') : tr('Pausar'),
               onPressed: c.running ? () => _act('pause') : (c.paused ? () => _act('unpause') : null)),
-          StripButton(Icons.refresh_rounded, tooltip: 'Atualizar', onPressed: _refresh),
+          StripButton(Icons.refresh_rounded, tooltip: tr('Atualizar'), onPressed: _refresh),
         ]),
       ),
       body: Column(children: [
@@ -611,7 +616,7 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> with Sing
             labelColor: CleiColors.accent,
             unselectedLabelColor: CleiColors.muted,
             indicatorColor: CleiColors.accent,
-            tabs: const [Tab(text: 'Logs'), Tab(text: 'Detalhes')],
+            tabs: [Tab(text: tr('Logs')), Tab(text: tr('Detalhes'))],
           ),
         ),
         Expanded(
@@ -628,14 +633,14 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> with Sing
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(children: [
           FilterChip(
-            label: const Text('Ao vivo', style: TextStyle(fontSize: 12)),
+            label: Text(tr('Ao vivo'), style: TextStyle(fontSize: 12)),
             selected: _follow,
             visualDensity: VisualDensity.compact,
             onSelected: (v) => setState(() => _follow = v),
           ),
           const SizedBox(width: 6),
           FilterChip(
-            label: const Text('Hora', style: TextStyle(fontSize: 12)),
+            label: Text(tr('Hora'), style: TextStyle(fontSize: 12)),
             selected: _showTime,
             visualDensity: VisualDensity.compact,
             onSelected: (v) => setState(() => _showTime = v),
@@ -643,16 +648,16 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> with Sing
           const Spacer(),
           IconButton(
             icon: const Icon(Icons.copy_all_rounded, size: 20),
-            tooltip: 'Copiar logs',
+            tooltip: tr('Copiar logs'),
             color: CleiColors.muted,
             onPressed: () {
               Clipboard.setData(ClipboardData(text: _lines.map(_display).join('\n')));
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Logs copiados')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Logs copiados'))));
             },
           ),
           IconButton(
             icon: const Icon(Icons.vertical_align_bottom_rounded, size: 20),
-            tooltip: 'Ir para o fim',
+            tooltip: tr('Ir para o fim'),
             color: CleiColors.muted,
             onPressed: () {
               if (_logScroll.hasClients) _logScroll.jumpTo(_logScroll.position.maxScrollExtent);
@@ -669,7 +674,7 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> with Sing
         child: Container(
           color: currentTerminalTheme().background,
           child: _lines.isEmpty
-              ? Center(child: Text('Sem logs', style: TextStyle(color: CleiColors.muted)))
+              ? Center(child: Text(tr('Sem logs'), style: TextStyle(color: CleiColors.muted)))
               : SelectionArea(
                   child: ListView.builder(
                     controller: _logScroll,
@@ -725,29 +730,29 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> with Sing
 
     return ListView(padding: const EdgeInsets.all(12), children: [
       if (s != null)
-        section('Uso agora', [
+        section(tr('Uso agora'), [
           row('CPU', fmtCpu(s.cpu)),
-          row('Memória', '${fmtSize(s.mem)}${s.memLimit > 0 ? ' de ${fmtSize(s.memLimit)}' : ''}'),
-          row('Rede', '↓ ${fmtSize(s.rx)}  ↑ ${fmtSize(s.tx)} (total)'),
+          row(tr('Memória'), '${fmtSize(s.mem)}${s.memLimit > 0 ? ' de ${fmtSize(s.memLimit)}' : ''}'),
+          row(tr('Rede'), '↓ ${fmtSize(s.rx)}  ↑ ${fmtSize(s.tx)} (total)'),
         ]),
-      section('Geral', [
-        row('Estado', '${stateLabel(st['Status'] ?? _c.state)}${st['ExitCode'] != null && st['Running'] != true ? ' (código ${st['ExitCode']})' : ''}'),
-        if (started != null && st['Running'] == true) row('Iniciado', fmtDate(started.toLocal())),
-        row('Imagem', cfg['Image'] ?? _c.image),
+      section(tr('Geral'), [
+        row(tr('Estado'), '${stateLabel(st['Status'] ?? _c.state)}${st['ExitCode'] != null && st['Running'] != true ? ' (código ${st['ExitCode']})' : ''}'),
+        if (started != null && st['Running'] == true) row(tr('Iniciado'), fmtDate(started.toLocal())),
+        row(tr('Imagem'), cfg['Image'] ?? _c.image),
         row('ID', _c.shortId),
-        row('Reinício', '${host['RestartPolicy']?['Name'] ?? '-'}'),
-        if (_c.stack != null) row('Stack', '${_c.stack} / ${_c.service ?? ''}'),
-        if ((i['RestartCount'] ?? 0) > 0) row('Reinícios', '${i['RestartCount']}'),
+        row(tr('Reinício'), '${host['RestartPolicy']?['Name'] ?? '-'}'),
+        if (_c.stack != null) row(tr('Stack'), '${_c.stack} / ${_c.service ?? ''}'),
+        if ((i['RestartCount'] ?? 0) > 0) row(tr('Reinícios'), '${i['RestartCount']}'),
       ]),
-      if (_c.ports.isNotEmpty) section('Portas', [for (final p in _c.ports) row(p.public == null ? 'interna' : 'pública', '$p')]),
+      if (_c.ports.isNotEmpty) section(tr('Portas'), [for (final p in _c.ports) row(p.public == null ? 'interna' : tr('pública'), '$p')]),
       if (nets.isNotEmpty)
-        section('Redes', [for (final e in nets.entries) row(e.key, '${(e.value as Map)['IPAddress'] ?? ''}'.isEmpty ? '-' : '${(e.value as Map)['IPAddress']}')]),
+        section(tr('Redes'), [for (final e in nets.entries) row(e.key, '${(e.value as Map)['IPAddress'] ?? ''}'.isEmpty ? '-' : '${(e.value as Map)['IPAddress']}')]),
       if (mounts.isNotEmpty)
-        section('Volumes', [
+        section(tr('Volumes'), [
           for (final m in mounts) row('${m['Destination']}', '${m['Source'] ?? m['Name'] ?? ''}${m['RW'] == false ? ' (somente leitura)' : ''}')
         ]),
       if (env.isNotEmpty)
-        section('Variáveis (${env.length})', [
+        section(tr('Variáveis ({0})', [env.length]), [
           for (final e in env)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),

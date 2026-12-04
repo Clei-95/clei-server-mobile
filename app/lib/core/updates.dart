@@ -9,6 +9,7 @@ import '../screens/files/fs.dart';
 import '../version.dart';
 import 'core.dart';
 import 'settings.dart';
+import '../i18n.dart';
 
 /// Repositório público com as releases do app.
 const githubRepo = 'Clei-95/clei-server-mobile';
@@ -34,7 +35,7 @@ class AppRelease {
         source,
       );
 
-  String get sourceLabel => source == 'github' ? 'GitHub' : 'servidor';
+  String get sourceLabel => source == 'github' ? 'GitHub' : tr('servidor');
   String get githubUrl => 'https://github.com/$githubRepo/releases/download/v$version/${Uri.encodeComponent(file)}';
 }
 
@@ -101,13 +102,13 @@ class Updates extends ChangeNotifier {
 
   Future<AppRelease> _fromServer() async {
     final srv = server;
-    if (srv == null) throw StateError('Nenhum servidor configurado');
+    if (srv == null) throw StateError(tr('Nenhum servidor configurado'));
     final fs = RemoteFs(srv);
     final dir = await _dir(fs);
     try {
       return AppRelease.fromJson(jsonDecode(await fs.exec('cat ${shQ('$dir/latest.json')}')) as Map, 'server');
     } catch (e) {
-      if ('$e'.contains('No such file')) throw StateError('Nenhuma versão publicada em ~/${_s.updateDir}');
+      if ('$e'.contains('No such file')) throw StateError(tr('Nenhuma versão publicada em ~/{0}', [_s.updateDir]));
       rethrow;
     }
   }
@@ -135,9 +136,9 @@ class Updates extends ChangeNotifier {
 
       await Future.wait([
         if (_useGithub) one(_fromGithub, 'GitHub'),
-        if (_useServer && server != null) one(_fromServer, 'Servidor'),
+        if (_useServer && server != null) one(_fromServer, tr('Servidor')),
       ]);
-      if (found.isEmpty) throw StateError(errors.isEmpty ? 'Nenhuma fonte configurada' : errors.join('\n'));
+      if (found.isEmpty) throw StateError(errors.isEmpty ? tr('Nenhuma fonte configurada') : errors.join('\n'));
       // A mais nova; empate: prefere o servidor (pela tailnet, sem gastar internet).
       found.sort((a, b) {
         final c = compareVersions(b.version, a.version);
@@ -180,14 +181,14 @@ class Updates extends ChangeNotifier {
         }
         if (r.sha256.isNotEmpty) {
           final h = await core.updateSha256(tmp);
-          if (h != r.sha256) throw StateError('O arquivo baixado está diferente do publicado (sha256 não bate).');
+          if (h != r.sha256) throw StateError(tr('O arquivo baixado está diferente do publicado (sha256 não bate).'));
         }
         final info = await core.updateInspect(tmp);
         if (info['sameSigner'] != true) {
-          throw StateError('Este APK não foi assinado com a chave do Clei Server. Instalação recusada.');
+          throw StateError(tr('Este APK não foi assinado com a chave do Clei Server. Instalação recusada.'));
         }
         if ((info['versionCode'] as num) <= (info['currentCode'] as num)) {
-          throw StateError('O APK (${info['versionName']}) não é mais novo que o instalado.');
+          throw StateError(tr('O APK ({0}) não é mais novo que o instalado.', [info['versionName']]));
         }
         _readyFile = tmp;
         _readyVersion = r.version;
@@ -216,7 +217,7 @@ class Updates extends ChangeNotifier {
     final res = await req.close().timeout(const Duration(seconds: 30));
     if (res.statusCode != 200) {
       await res.drain<void>();
-      throw HttpException(res.statusCode == 404 ? 'nenhuma release publicada' : 'HTTP ${res.statusCode}');
+      throw HttpException(res.statusCode == 404 ? tr('nenhuma release publicada') : 'HTTP ${res.statusCode}');
     }
     return res;
   }
@@ -228,7 +229,7 @@ class Updates extends ChangeNotifier {
       final b = BytesBuilder(copy: false);
       await for (final chunk in res) {
         b.add(chunk);
-        if (b.length > maxBytes) throw const HttpException('resposta grande demais');
+        if (b.length > maxBytes) throw HttpException(tr('resposta grande demais'));
       }
       return b.takeBytes();
     } finally {

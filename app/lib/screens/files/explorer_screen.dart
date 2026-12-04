@@ -15,6 +15,7 @@ import 'editor_screen.dart';
 import 'fs.dart';
 import 'tab_model.dart';
 import 'tasks.dart';
+import '../../i18n.dart';
 
 /// Itens copiados/recortados (valem entre aberturas da tela e entre abas).
 class _Clip {
@@ -124,7 +125,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
       if (t.touched.contains('${tab.fs.key}|${tab.path}')) tab.refresh();
     }
     if (t.error == null && t.announced) return;
-    _snack(t.error == null ? '${t.title}: concluído' : '${t.title}: ${t.error}');
+    _snack(t.error == null ? tr('{0}: concluído', [t.title]) : '${t.title}: ${t.error}');
   }
 
   void _snack(String m, {SnackBarAction? action}) {
@@ -201,7 +202,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
         title: Text(title),
         content: TextField(controller: c, autofocus: true, decoration: InputDecoration(hintText: hint)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
           FilledButton(onPressed: () => Navigator.pop(context, c.text.trim()), child: const Text('OK')),
         ],
       ),
@@ -212,7 +213,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     try {
       await op();
     } catch (e) {
-      _snack('Erro: ${friendlyError(e)}');
+      _snack(tr('Erro: {0}', [friendlyError(e)]));
     }
   }
 
@@ -221,7 +222,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     _Clip.cut = cut;
     _Clip.items = items;
     _tab.clearSelection();
-    _snack('${items.length} item(ns) ${cut ? 'recortado(s)' : 'copiado(s)'}. Abra o destino (pode ser outra aba) e toque em "Colar aqui".');
+    _snack(cut
+        ? tr('{0} item(ns) recortado(s). Abra o destino (pode ser outra aba) e toque em "Colar aqui".', [items.length])
+        : tr('{0} item(ns) copiado(s). Abra o destino (pode ser outra aba) e toque em "Colar aqui".', [items.length]));
   }
 
   void _paste() {
@@ -233,7 +236,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     final dir = _tab.path;
     final touched = {_key(dst, dir), for (final f in items) _key(src, dirOf(f.path))};
     _tasks.run(
-      '${cut ? 'Mover' : 'Copiar'} ${items.length} item(ns)',
+      cut ? tr('Mover {0} item(ns)', [items.length]) : tr('Copiar {0} item(ns)', [items.length]),
       touched,
       (t) => transferItems(t, src, items, dst, dir, move: cut),
     );
@@ -246,14 +249,14 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text(items.length == 1 ? 'Apagar "${items.first.name}"?' : 'Apagar ${items.length} itens?'),
-        content: Text('${dirs > 0 ? 'Pastas são apagadas com todo o conteúdo. ' : ''}Não dá para desfazer.'),
+        title: Text(items.length == 1 ? tr('Apagar "{0}"?', [items.first.name]) : tr('Apagar {0} itens?', [items.length])),
+        content: Text(tr('{0}Não dá para desfazer.', [dirs > 0 ? tr('Pastas são apagadas com todo o conteúdo. ') : ''])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: CleiColors.bad),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Apagar'),
+            child: Text(tr('Apagar')),
           ),
         ],
       ),
@@ -261,7 +264,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     if (ok != true) return;
     final fs = _tab.fs;
     _tab.clearSelection();
-    _tasks.run('Apagar ${items.length} item(ns)', {_key(fs, _tab.path)}, (t) async {
+    _tasks.run(tr('Apagar {0} item(ns)', [items.length]), {_key(fs, _tab.path)}, (t) async {
       var i = 0;
       for (final f in items) {
         t.detail = f.name;
@@ -273,7 +276,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
   }
 
   Future<void> _rename(RemoteFile f) async {
-    final n = await _prompt('Renomear', f.name);
+    final n = await _prompt(tr('Renomear'), f.name);
     if (n == null || n.isEmpty || n == f.name) return;
     await _guard(() async {
       await _tab.fs.move(f.path, joinPath(dirOf(f.path), n));
@@ -282,7 +285,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
   }
 
   Future<void> _mkdir() async {
-    final n = await _prompt('Nova pasta', '', hint: 'nome da pasta');
+    final n = await _prompt(tr('Nova pasta'), '', hint: tr('nome da pasta'));
     if (n == null || n.isEmpty) return;
     await _guard(() async {
       await _tab.fs.mkdir(joinPath(_tab.path, n));
@@ -291,12 +294,12 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
   }
 
   Future<void> _newFile() async {
-    final n = await _prompt('Novo arquivo de texto', '', hint: 'ex.: notas.txt');
+    final n = await _prompt(tr('Novo arquivo de texto'), '', hint: 'ex.: notas.txt');
     if (n == null || n.isEmpty) return;
     final fs = _tab.fs;
     final path = joinPath(_tab.path, n);
     await _guard(() async {
-      if (await fs.stat(path) != null) throw Exception('já existe um item com esse nome');
+      if (await fs.stat(path) != null) throw Exception(tr('já existe um item com esse nome'));
       await fs.write(path, Uint8List(0));
       await _tab.refresh();
       if (mounted) _edit(fs, path);
@@ -310,7 +313,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     final fs = _tab.fs;
     final dir = _tab.path;
     if (fs is! RemoteFs) return;
-    _tasks.run('Enviar ${f.name}', {_key(fs, dir)}, (t) async {
+    _tasks.run(tr('Enviar {0}', [f.name]), {_key(fs, dir)}, (t) async {
       t.detail = f.name;
       try {
         await fs.use((id) => _core.sftpUpload(id, f.path!, joinPath(dir, f.name), t.transferId));
@@ -325,14 +328,14 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     if (fs is! RemoteFs) return;
     final files = items.where((f) => !f.dir).toList();
     _tab.clearSelection();
-    _tasks.run('Baixar ${files.length} arquivo(s) para Downloads', {}, (t) async {
+    _tasks.run(tr('Baixar {0} arquivo(s) para Downloads', [files.length]), {}, (t) async {
       for (final f in files) {
         t.detail = f.name;
         final uri = await fs.use((id) => _core.sftpDownloadToDownloads(id, f.path, f.name, t.transferId));
         if (files.length == 1) {
           t.announced = true;
-          _snack('Salvo em Downloads/CleiServer/${f.name}',
-              action: SnackBarAction(label: 'Abrir', onPressed: () => _core.openFile(uri, f.name)));
+          _snack(tr('Salvo em Downloads/CleiServer/{0}', [f.name]),
+              action: SnackBarAction(label: tr('Abrir'), onPressed: () => _core.openFile(uri, f.name)));
         }
       }
     });
@@ -357,7 +360,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
       _guard(() => _core.openLocal(f.path));
       return;
     }
-    _tasks.run('Abrir ${f.name}', {}, (t) async {
+    _tasks.run(tr('Abrir {0}', [f.name]), {}, (t) async {
       final p = await _localCopies(fs, [f], t);
       await _core.openLocal(p.first);
     });
@@ -366,7 +369,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
   void _share(List<RemoteFile> items) {
     final files = items.where((f) => !f.dir).toList();
     if (files.isEmpty) {
-      _snack('Pastas não podem ser compartilhadas; compacte antes.');
+      _snack(tr('Pastas não podem ser compartilhadas; compacte antes.'));
       return;
     }
     final fs = _tab.fs;
@@ -375,7 +378,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
       _guard(() => _core.shareFiles(files.map((f) => f.path).toList()));
       return;
     }
-    _tasks.run('Preparar ${files.length} arquivo(s) para compartilhar', {}, (t) async {
+    _tasks.run(tr('Preparar {0} arquivo(s) para compartilhar', [files.length]), {}, (t) async {
       await _core.shareFiles(await _localCopies(fs, files, t));
     });
   }
@@ -389,7 +392,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
 
   bool _needsServer() {
     if (_tab.fs is RemoteFs) return true;
-    _snack('Disponível nas abas do servidor (no celular, ainda não).');
+    _snack(tr('Disponível nas abas do servidor (no celular, ainda não).'));
     return false;
   }
 
@@ -398,13 +401,13 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     final fs = _tab.fs as RemoteFs;
     final dir = _tab.path;
     var format = 'tar.gz';
-    final base = items.length == 1 ? items.first.name : (dir == '/' ? 'arquivos' : baseName(dir));
+    final base = items.length == 1 ? items.first.name : (dir == '/' ? tr('arquivos') : baseName(dir));
     final c = TextEditingController(text: base);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text('Compactar ${items.length} item(ns)'),
+          title: Text(tr('Compactar {0} item(ns)', [items.length])),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: c, autofocus: true, decoration: InputDecoration(suffixText: '.$format')),
             const SizedBox(height: 14),
@@ -418,8 +421,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Compactar')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancelar'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Compactar'))),
           ],
         ),
       ),
@@ -428,10 +431,10 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     final name = '${c.text.trim()}.$format';
     final names = items.map((f) => shQ(f.name)).join(' ');
     final cmd = format == 'zip'
-        ? 'cd ${shQ(dir)} && command -v zip >/dev/null || { echo "zip não está instalado no servidor (use tar.gz)"; exit 1; }; zip -rq ${shQ(name)} -- $names'
+        ? 'cd ${shQ(dir)} && command -v zip >/dev/null || { echo "${tr('zip não está instalado no servidor (use tar.gz)')}"; exit 1; }; zip -rq ${shQ(name)} -- $names'
         : 'cd ${shQ(dir)} && tar -czf ${shQ(name)} -- $names';
     _tab.clearSelection();
-    _tasks.run('Compactar $name', {_key(fs, dir)}, (t) async {
+    _tasks.run(tr('Compactar {0}', [name]), {_key(fs, dir)}, (t) async {
       t.detail = name;
       await fs.exec(cmd);
     });
@@ -448,16 +451,16 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     final String cmd;
     if (l.endsWith('.zip')) {
       cmd = 'command -v unzip >/dev/null && unzip -oq $file -d $out || { command -v 7z >/dev/null && 7z x -y -o$out $file >/dev/null; } '
-          '|| { echo "instale unzip no servidor"; exit 1; }';
+          '|| { echo "${tr('instale unzip no servidor')}"; exit 1; }';
     } else if (l.endsWith('.rar')) {
       cmd = 'mkdir -p $out && { command -v unrar >/dev/null && unrar x -o+ $file $out/ >/dev/null; } '
-          '|| { command -v 7z >/dev/null && 7z x -y -o$out $file >/dev/null; } || { echo "instale unrar ou 7z no servidor"; exit 1; }';
+          '|| { command -v 7z >/dev/null && 7z x -y -o$out $file >/dev/null; } || { echo "${tr('instale unrar ou 7z no servidor')}"; exit 1; }';
     } else if (l.endsWith('.7z')) {
-      cmd = 'command -v 7z >/dev/null || { echo "instale p7zip no servidor"; exit 1; }; 7z x -y -o$out $file >/dev/null';
+      cmd = 'command -v 7z >/dev/null || { echo "${tr('instale p7zip no servidor')}"; exit 1; }; 7z x -y -o$out $file >/dev/null';
     } else {
       cmd = 'mkdir -p $out && tar -xf $file -C $out';
     }
-    _tasks.run('Extrair ${f.name}', {_key(fs, dir)}, (t) async {
+    _tasks.run(tr('Extrair {0}', [f.name]), {_key(fs, dir)}, (t) async {
       t.detail = '→ $base/';
       await fs.exec('cd ${shQ(dir)} && $cmd');
     });
@@ -466,16 +469,16 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
   void _bookmark() {
     final p = _tab.path;
     if (_settings.bookmarks.any((b) => b['fs'] == _tab.fs.key && b['path'] == p)) {
-      _snack('Já está nos favoritos');
+      _snack(tr('Já está nos favoritos'));
       return;
     }
     _settings.bookmarks.add({'fs': _tab.fs.key, 'path': p, 'name': p == '/' ? '/' : baseName(p)});
     _settings.save();
-    _snack('Adicionado aos favoritos (menu lateral)');
+    _snack(tr('Adicionado aos favoritos (menu lateral)'));
   }
 
   Future<void> _search() async {
-    final q = await _prompt('Buscar em ${_tab.title}', '', hint: 'parte do nome');
+    final q = await _prompt(tr('Buscar em {0}', [_tab.title]), '', hint: tr('parte do nome'));
     if (q == null || q.isEmpty || !mounted) return;
     final fs = _tab.fs;
     final root = _tab.path;
@@ -555,20 +558,20 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
                     style: TextStyle(fontSize: 12, color: CleiColors.muted)),
               ),
               const Divider(height: 1),
-              if (f.dir) item(ctx, Icons.tab_rounded, 'Abrir em nova aba', 'tab'),
-              if (f.dir) item(ctx, Icons.star_outline_rounded, 'Adicionar aos favoritos', 'bookmark'),
-              if (!f.dir) item(ctx, Icons.open_in_new_rounded, 'Abrir com…', 'open'),
-              if (!f.dir) item(ctx, Icons.edit_note_rounded, 'Editar como texto', 'edit'),
-              if (isArchive(f.name) && remote) item(ctx, Icons.unarchive_rounded, 'Extrair aqui', 'extract'),
-              if (!f.dir && remote) item(ctx, Icons.download_rounded, 'Baixar para Downloads', 'download'),
-              if (!f.dir) item(ctx, Icons.share_rounded, 'Compartilhar', 'share'),
-              item(ctx, Icons.copy_rounded, 'Copiar', 'copy'),
-              item(ctx, Icons.content_cut_rounded, 'Recortar (mover)', 'cut'),
-              item(ctx, Icons.drive_file_rename_outline_rounded, 'Renomear', 'rename'),
-              if (remote) item(ctx, Icons.folder_zip_outlined, 'Compactar', 'compress'),
-              item(ctx, Icons.info_outline_rounded, 'Propriedades', 'props'),
-              item(ctx, Icons.checklist_rounded, 'Selecionar', 'select'),
-              item(ctx, Icons.delete_outline_rounded, 'Apagar', 'delete', color: CleiColors.bad),
+              if (f.dir) item(ctx, Icons.tab_rounded, tr('Abrir em nova aba'), 'tab'),
+              if (f.dir) item(ctx, Icons.star_outline_rounded, tr('Adicionar aos favoritos'), 'bookmark'),
+              if (!f.dir) item(ctx, Icons.open_in_new_rounded, tr('Abrir com…'), 'open'),
+              if (!f.dir) item(ctx, Icons.edit_note_rounded, tr('Editar como texto'), 'edit'),
+              if (isArchive(f.name) && remote) item(ctx, Icons.unarchive_rounded, tr('Extrair aqui'), 'extract'),
+              if (!f.dir && remote) item(ctx, Icons.download_rounded, tr('Baixar para Downloads'), 'download'),
+              if (!f.dir) item(ctx, Icons.share_rounded, tr('Compartilhar'), 'share'),
+              item(ctx, Icons.copy_rounded, tr('Copiar'), 'copy'),
+              item(ctx, Icons.content_cut_rounded, tr('Recortar (mover)'), 'cut'),
+              item(ctx, Icons.drive_file_rename_outline_rounded, tr('Renomear'), 'rename'),
+              if (remote) item(ctx, Icons.folder_zip_outlined, tr('Compactar'), 'compress'),
+              item(ctx, Icons.info_outline_rounded, tr('Propriedades'), 'props'),
+              item(ctx, Icons.checklist_rounded, tr('Selecionar'), 'select'),
+              item(ctx, Icons.delete_outline_rounded, tr('Apagar'), 'delete', color: CleiColors.bad),
             ]),
           ),
         ),
@@ -581,7 +584,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
       case 'bookmark':
         _settings.bookmarks.add({'fs': _tab.fs.key, 'path': f.path, 'name': f.name});
         _settings.save();
-        _snack('Adicionado aos favoritos');
+        _snack(tr('Adicionado aos favoritos'));
       case 'open':
         _openWith(f);
       case 'edit':
@@ -618,19 +621,19 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: Icon(Icons.create_new_folder_rounded, color: CleiColors.accent),
-            title: const Text('Nova pasta'),
+            title: Text(tr('Nova pasta')),
             onTap: () => Navigator.pop(ctx, 'mkdir'),
           ),
           ListTile(
             leading: Icon(Icons.note_add_rounded, color: CleiColors.accent),
-            title: const Text('Novo arquivo de texto'),
+            title: Text(tr('Novo arquivo de texto')),
             onTap: () => Navigator.pop(ctx, 'file'),
           ),
           if (remote)
             ListTile(
               leading: Icon(Icons.upload_rounded, color: CleiColors.accent),
-              title: const Text('Enviar arquivo do celular'),
-              subtitle: const Text('ou copie da aba Celular e cole aqui'),
+              title: Text(tr('Enviar arquivo do celular')),
+              subtitle: Text(tr('ou copie da aba Celular e cole aqui')),
               onTap: () => Navigator.pop(ctx, 'upload'),
             ),
         ]),
@@ -656,18 +659,18 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
       return CleiHeader(
         icon: Icons.checklist_rounded,
         title: '${sel.length} selecionado(s)',
-        subtitle: sel.any((f) => f.dir) ? '${fmtSize(size)} + pastas' : fmtSize(size),
+        subtitle: sel.any((f) => f.dir) ? tr('{0} + pastas', [fmtSize(size)]) : fmtSize(size),
         background: CleiColors.accent.withValues(alpha: 0.08),
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
           color: CleiColors.text,
-          tooltip: 'Cancelar seleção',
+          tooltip: tr('Cancelar seleção'),
           onPressed: t.clearSelection,
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.select_all_rounded),
-            tooltip: 'Selecionar tudo',
+            tooltip: tr('Selecionar tudo'),
             onPressed: () => t.selectAll(t.visible(_settings.explorerHidden, _settings.explorerSort)),
           ),
         ],
@@ -680,19 +683,19 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
       title: t.fs.label,
       subtitle: t.path,
       onTitleTap: () async {
-        final p = await _prompt('Ir para pasta', t.path);
+        final p = await _prompt(tr('Ir para pasta'), t.path);
         if (p != null && p.isNotEmpty) t.cd(p);
       },
       leading: IconButton(
         icon: const Icon(Icons.menu_rounded),
         color: CleiColors.text,
-        tooltip: 'Favoritos, locais e tarefas',
+        tooltip: tr('Favoritos, locais e tarefas'),
         onPressed: () => _scaffold.currentState?.openDrawer(),
       ),
       progress: t.loading ? 0 : null,
       onClose: () => Navigator.pop(context),
       actions: [
-        IconButton(icon: const Icon(Icons.search_rounded), tooltip: 'Buscar', onPressed: _search),
+        IconButton(icon: const Icon(Icons.search_rounded), tooltip: tr('Buscar'), onPressed: _search),
         PopupMenuButton<String>(
           onSelected: (v) {
             switch (v) {
@@ -724,26 +727,26 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
             }
           },
           itemBuilder: (_) => [
-            const PopupMenuItem(value: 'mkdir', child: Text('Nova pasta')),
-            const PopupMenuItem(value: 'file', child: Text('Novo arquivo')),
-            const PopupMenuItem(value: 'newtab', child: Text('Duplicar aba')),
-            if (t.fs is RemoteFs) const PopupMenuItem(value: 'terminal', child: Text('Abrir terminal aqui')),
-            const PopupMenuItem(value: 'bookmark', child: Text('Favoritar esta pasta')),
-            const PopupMenuItem(value: 'home', child: Text('Pasta pessoal')),
-            const PopupMenuItem(value: 'refresh', child: Text('Atualizar')),
+            PopupMenuItem(value: 'mkdir', child: Text(tr('Nova pasta'))),
+            PopupMenuItem(value: 'file', child: Text(tr('Novo arquivo'))),
+            PopupMenuItem(value: 'newtab', child: Text(tr('Duplicar aba'))),
+            if (t.fs is RemoteFs) PopupMenuItem(value: 'terminal', child: Text(tr('Abrir terminal aqui'))),
+            PopupMenuItem(value: 'bookmark', child: Text(tr('Favoritar esta pasta'))),
+            PopupMenuItem(value: 'home', child: Text(tr('Pasta pessoal'))),
+            PopupMenuItem(value: 'refresh', child: Text(tr('Atualizar'))),
             const PopupMenuDivider(),
-            CheckedPopupMenuItem(value: 'grid', checked: _settings.explorerGrid, child: const Text('Grade')),
+            CheckedPopupMenuItem(value: 'grid', checked: _settings.explorerGrid, child: Text(tr('Grade'))),
             CheckedPopupMenuItem(
-                value: 'hidden', checked: _settings.explorerHidden, child: const Text('Mostrar ocultos')),
+                value: 'hidden', checked: _settings.explorerHidden, child: Text(tr('Mostrar ocultos'))),
             const PopupMenuDivider(),
             CheckedPopupMenuItem(
-                value: 'sort:name', checked: _settings.explorerSort == 'name', child: const Text('Ordenar por nome')),
+                value: 'sort:name', checked: _settings.explorerSort == 'name', child: Text(tr('Ordenar por nome'))),
             CheckedPopupMenuItem(
-                value: 'sort:date', checked: _settings.explorerSort == 'date', child: const Text('Ordenar por data')),
+                value: 'sort:date', checked: _settings.explorerSort == 'date', child: Text(tr('Ordenar por data'))),
             CheckedPopupMenuItem(
                 value: 'sort:size',
                 checked: _settings.explorerSort == 'size',
-                child: const Text('Ordenar por tamanho')),
+                child: Text(tr('Ordenar por tamanho'))),
           ],
         ),
       ],
@@ -769,9 +772,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     final files = t.visible(_settings.explorerHidden, _settings.explorerSort);
     final dirs = files.where((f) => f.dir).length;
     final parts = <String>[
-      '$dirs pasta${dirs == 1 ? '' : 's'}',
-      '${files.length - dirs} arquivo${files.length - dirs == 1 ? '' : 's'}',
-      if (t.space.length == 2) '${fmtSize(t.space[0])} livres',
+      dirs == 1 ? tr('1 pasta') : tr('{0} pastas', [dirs]),
+      files.length - dirs == 1 ? tr('1 arquivo') : tr('{0} arquivos', [files.length - dirs]),
+      if (t.space.length == 2) tr('{0} livres', [fmtSize(t.space[0])]),
     ];
     final atRoot = t.path == _rootOf(t) || t.path == '/';
     return Container(
@@ -780,7 +783,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
       child: Row(children: [
         IconButton(
           icon: const Icon(Icons.arrow_upward_rounded, size: 19),
-          tooltip: 'Pasta acima',
+          tooltip: tr('Pasta acima'),
           visualDensity: VisualDensity.compact,
           color: CleiColors.text,
           onPressed: atRoot ? null : _up,
@@ -791,7 +794,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
         ),
         IconButton(
           icon: Icon(_settings.explorerGrid ? Icons.view_list_rounded : Icons.grid_view_rounded, size: 19),
-          tooltip: _settings.explorerGrid ? 'Lista' : 'Grade',
+          tooltip: _settings.explorerGrid ? tr('Lista') : tr('Grade'),
           visualDensity: VisualDensity.compact,
           color: CleiColors.muted,
           onPressed: () {
@@ -821,11 +824,11 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
             height: 56,
             decoration: BoxDecoration(border: Border(top: BorderSide(color: CleiColors.border))),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              b(Icons.copy_rounded, 'Copiar', () => _copyOrCut(sel, cut: false)),
-              b(Icons.content_cut_rounded, 'Recortar', () => _copyOrCut(sel, cut: true)),
-              b(Icons.delete_outline_rounded, 'Apagar', () => _delete(sel), color: CleiColors.bad),
-              if (remote) b(Icons.folder_zip_outlined, 'Compactar', () => _compress(sel)),
-              b(Icons.share_rounded, 'Compartilhar', () => _share(sel)),
+              b(Icons.copy_rounded, tr('Copiar'), () => _copyOrCut(sel, cut: false)),
+              b(Icons.content_cut_rounded, tr('Recortar'), () => _copyOrCut(sel, cut: true)),
+              b(Icons.delete_outline_rounded, tr('Apagar'), () => _delete(sel), color: CleiColors.bad),
+              if (remote) b(Icons.folder_zip_outlined, tr('Compactar'), () => _compress(sel)),
+              b(Icons.share_rounded, tr('Compartilhar'), () => _share(sel)),
               PopupMenuButton<String>(
                 icon: Icon(Icons.more_vert_rounded, color: CleiColors.text),
                 onSelected: (v) {
@@ -842,12 +845,12 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
                   }
                 },
                 itemBuilder: (_) => [
-                  if (sel.length == 1) const PopupMenuItem(value: 'rename', child: Text('Renomear')),
-                  if (sel.length == 1) const PopupMenuItem(value: 'props', child: Text('Propriedades')),
+                  if (sel.length == 1) PopupMenuItem(value: 'rename', child: Text(tr('Renomear'))),
+                  if (sel.length == 1) PopupMenuItem(value: 'props', child: Text(tr('Propriedades'))),
                   if (sel.length == 1 && sel.first.dir)
-                    const PopupMenuItem(value: 'tab', child: Text('Abrir em nova aba')),
+                    PopupMenuItem(value: 'tab', child: Text(tr('Abrir em nova aba'))),
                   if (remote && sel.any((f) => !f.dir))
-                    const PopupMenuItem(value: 'download', child: Text('Baixar para Downloads')),
+                    PopupMenuItem(value: 'download', child: Text(tr('Baixar para Downloads'))),
                 ],
               ),
             ]),
@@ -868,12 +871,14 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '${_Clip.items.length} item(ns) de $from para ${_Clip.cut ? 'mover' : 'copiar'}',
+                  _Clip.cut
+                      ? tr('{0} item(ns) de {1} para mover', [_Clip.items.length, from])
+                      : tr('{0} item(ns) de {1} para copiar', [_Clip.items.length, from]),
                   style: TextStyle(color: CleiColors.text, fontSize: 13),
                 ),
               ),
-              TextButton(onPressed: () => setState(_Clip.clear), child: const Text('Cancelar')),
-              FilledButton(onPressed: _paste, child: const Text('Colar aqui')),
+              TextButton(onPressed: () => setState(_Clip.clear), child: Text(tr('Cancelar'))),
+              FilledButton(onPressed: _paste, child: Text(tr('Colar aqui'))),
             ]),
           ),
         ),
@@ -914,7 +919,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
             ? null
             : FloatingActionButton(
                 onPressed: _newSheet,
-                tooltip: 'Novo',
+                tooltip: tr('Novo'),
                 child: const Icon(Icons.add_rounded),
               ),
         bottomNavigationBar: _bottomBar(),
@@ -992,7 +997,7 @@ class _TabStrip extends StatelessWidget {
                   if (on)
                     IconButton(
                       icon: const Icon(Icons.close_rounded, size: 15),
-                      tooltip: 'Fechar aba',
+                      tooltip: tr('Fechar aba'),
                       color: CleiColors.muted,
                       visualDensity: VisualDensity.compact,
                       onPressed: () => onClose(i),
@@ -1005,7 +1010,7 @@ class _TabStrip extends StatelessWidget {
       ),
       IconButton(
         icon: const Icon(Icons.add_rounded, size: 20),
-        tooltip: 'Nova aba',
+        tooltip: tr('Nova aba'),
         color: CleiColors.text,
         onPressed: onNew,
       ),
@@ -1145,7 +1150,7 @@ class _PaneState extends State<_Pane> with AutomaticKeepAliveClientMixin {
                   Icon(Icons.folder_open_rounded, size: 56, color: CleiColors.muted.withValues(alpha: 0.4)),
                   const SizedBox(height: 8),
                   Center(
-                    child: Text(t.loading ? 'Carregando…' : 'Pasta vazia', style: TextStyle(color: CleiColors.muted)),
+                    child: Text(t.loading ? tr('Carregando…') : tr('Pasta vazia'), style: TextStyle(color: CleiColors.muted)),
                   ),
                 ])
               : widget.grid
@@ -1167,7 +1172,7 @@ class _PaneState extends State<_Pane> with AutomaticKeepAliveClientMixin {
           const SizedBox(height: 12),
           Text(
             perm
-                ? 'Para ver os arquivos do celular, permita o acesso a todos os arquivos para o Clei Server.'
+                ? tr('Para ver os arquivos do celular, permita o acesso a todos os arquivos para o Clei Server.')
                 : friendlyError(t.error!),
             textAlign: TextAlign.center,
             style: TextStyle(color: perm ? CleiColors.text : CleiColors.bad),
@@ -1177,9 +1182,9 @@ class _PaneState extends State<_Pane> with AutomaticKeepAliveClientMixin {
             FilledButton.icon(
               onPressed: CleiCore.instance.requestStorage,
               icon: const Icon(Icons.settings_rounded),
-              label: const Text('Permitir acesso'),
+              label: Text(tr('Permitir acesso')),
             ),
-          TextButton(onPressed: t.start, child: const Text('Tentar de novo')),
+          TextButton(onPressed: t.start, child: Text(tr('Tentar de novo'))),
         ]),
       ),
     );
@@ -1321,14 +1326,14 @@ class _ExplorerDrawer extends StatelessWidget {
               child: Row(children: [
                 const HeaderIcon(Icons.folder_rounded),
                 const SizedBox(width: 12),
-                Text('Arquivos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: CleiColors.text)),
+                Text(tr('Arquivos'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: CleiColors.text)),
               ]),
             ),
-            _section('FAVORITOS'),
+            _section(tr('FAVORITOS')),
             if (settings.bookmarks.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
-                child: Text('Use ⋮ › Favoritar esta pasta. Segure um favorito para remover.',
+                child: Text(tr('Use ⋮ › Favoritar esta pasta. Segure um favorito para remover.'),
                     style: TextStyle(fontSize: 12, color: CleiColors.muted)),
               ),
             for (final b in settings.bookmarks)
@@ -1338,28 +1343,28 @@ class _ExplorerDrawer extends StatelessWidget {
                   settings.bookmarks.remove(b);
                   settings.save();
                 }),
-            _section('LOCAIS'),
+            _section(tr('LOCAIS')),
             for (final s in settings.servers) ...[
               tile(Icons.dns_rounded, s.name, '${s.sshUser.isEmpty ? '' : '${s.sshUser}@'}${s.host}',
                   () => RemoteFs(s).home().then((h) => onGo(RemoteFs(s), h)).catchError((_) {}),
                   on: current.fs.key == s.id),
               if (current.fs.key == s.id)
-                tile(Icons.account_tree_outlined, 'Raiz ( / )', null, () => onGo(RemoteFs(s), '/')),
+                tile(Icons.account_tree_outlined, tr('Raiz ( / )'), null, () => onGo(RemoteFs(s), '/')),
             ],
-            tile(Icons.smartphone_rounded, 'Celular', 'armazenamento interno', () => onGo(LocalFs.instance, phoneRoot),
+            tile(Icons.smartphone_rounded, tr('Celular'), 'armazenamento interno', () => onGo(LocalFs.instance, phoneRoot),
                 on: current.fs.isLocal),
-            tile(Icons.download_rounded, 'Downloads do celular', null,
+            tile(Icons.download_rounded, tr('Downloads do celular'), null,
                 () => onGo(LocalFs.instance, '$phoneRoot/Download')),
             _section(
-              'TAREFAS',
+              tr('TAREFAS'),
               trailing: tasks.tasks.any((t) => t.done)
-                  ? TextButton(onPressed: tasks.clearFinished, child: const Text('Limpar'))
+                  ? TextButton(onPressed: tasks.clearFinished, child: Text(tr('Limpar')))
                   : null,
             ),
             if (tasks.tasks.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
-                child: Text('Cópias, envios e compactações aparecem aqui e continuam mesmo fora desta tela.',
+                child: Text(tr('Cópias, envios e compactações aparecem aqui e continuam mesmo fora desta tela.'),
                     style: TextStyle(fontSize: 12, color: CleiColors.muted)),
               ),
             for (final t in tasks.tasks)
@@ -1454,7 +1459,7 @@ class _TaskBanner extends StatelessWidget {
                         if (running.first.canCancel)
                           IconButton(
                             icon: Icon(Icons.close_rounded, color: CleiColors.muted),
-                            tooltip: 'Cancelar',
+                            tooltip: tr('Cancelar'),
                             onPressed: () => tasks.cancel(running.first),
                           )
                         else
@@ -1529,7 +1534,7 @@ class _SearchSheetState extends State<_SearchSheet> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Row(children: [
               Expanded(
-                child: Text('"${widget.query}" em ${widget.root}',
+                child: Text(tr('"{0}" em {1}', [widget.query, widget.root]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CleiColors.text)),
@@ -1543,7 +1548,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                 : r == null
                     ? const Center(child: CircularProgressIndicator())
                     : r.isEmpty
-                        ? Center(child: Text('Nada encontrado', style: TextStyle(color: CleiColors.muted)))
+                        ? Center(child: Text(tr('Nada encontrado'), style: TextStyle(color: CleiColors.muted)))
                         : ListView.builder(
                             itemCount: r.length,
                             itemBuilder: (_, i) {
@@ -1598,7 +1603,7 @@ class _PropertiesSheetState extends State<_PropertiesSheet> {
         if (f.dir) {
           final r = await fs.exec("du -sb -- ${shQ(f.path)} 2>/dev/null | cut -f1; find ${shQ(f.path)} 2>/dev/null | wc -l");
           final l = r.trim().split('\n');
-          _size = '${fmtSize(int.tryParse(l.first.trim()) ?? 0)} · ${(int.tryParse(l.last.trim()) ?? 1) - 1} itens';
+          _size = tr('{0} · {1} itens', [fmtSize(int.tryParse(l.first.trim()) ?? 0), (int.tryParse(l.last.trim()) ?? 1) - 1]);
         }
       } else if (f.dir) {
         var total = 0, count = 0;
@@ -1606,7 +1611,7 @@ class _PropertiesSheetState extends State<_PropertiesSheet> {
           count++;
           if (e is File) total += await e.length().catchError((_) => 0);
         }
-        _size = '${fmtSize(total)} · $count itens';
+        _size = tr('{0} · {1} itens', [fmtSize(total), count]);
       }
     } catch (_) {}
     if (!f.dir) _size = '${fmtSize(f.size)} (${f.size} bytes)';
@@ -1622,7 +1627,7 @@ class _PropertiesSheetState extends State<_PropertiesSheet> {
           ? (await fs.exec('md5sum -- ${shQ(f.path)}')).split(' ').first.trim()
           : await CleiCore.instance.md5(f.path);
     } catch (e) {
-      _md5 = 'erro: ${friendlyError(e)}';
+      _md5 = tr('erro: {0}', [friendlyError(e)]);
     }
     if (mounted) setState(() => _md5Loading = false);
   }
@@ -1653,16 +1658,16 @@ class _PropertiesSheetState extends State<_PropertiesSheet> {
             ),
           ]),
           const SizedBox(height: 12),
-          row('Local', '${widget.fs.label} · ${dirOf(f.path)}'),
-          row('Tamanho', _size),
-          row('Modificado', fmtDate(f.modTime)),
-          row('Permissões', f.mode),
-          if (widget.fs is RemoteFs) row('Dono', _owner),
+          row(tr('Local'), '${widget.fs.label} · ${dirOf(f.path)}'),
+          row(tr('Tamanho'), _size),
+          row(tr('Modificado'), fmtDate(f.modTime)),
+          row(tr('Permissões'), f.mode),
+          if (widget.fs is RemoteFs) row(tr('Dono'), _owner),
           if (!f.dir)
             row('MD5', _md5,
                 trailing: _md5Loading
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : TextButton(onPressed: _calcMd5, child: const Text('Calcular'))),
+                    : TextButton(onPressed: _calcMd5, child: Text(tr('Calcular')))),
         ]),
       ),
     );
@@ -1713,7 +1718,7 @@ class _ImageViewerState extends State<_ImageViewer> {
               return const Center(child: CircularProgressIndicator());
             }
             if (snap.data == null) {
-              return const Center(child: Text('Não foi possível carregar', style: TextStyle(color: Colors.white)));
+              return Center(child: Text(tr('Não foi possível carregar'), style: TextStyle(color: Colors.white)));
             }
             return InteractiveViewer(maxScale: 6, child: Center(child: Image.memory(snap.data!, fit: BoxFit.contain)));
           },

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/core.dart';
 import '../theme.dart';
 import '../version.dart';
+import '../i18n.dart';
 
 /// Mostra crashes (Go/Kotlin), o log da sessão anterior e o log atual.
 class DiagnosticsScreen extends StatefulWidget {
@@ -13,7 +14,7 @@ class DiagnosticsScreen extends StatefulWidget {
 }
 
 class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
-  String _text = 'Carregando…';
+  String _text = tr('Carregando…');
 
   @override
   void initState() {
@@ -24,9 +25,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   Future<void> _load() async {
     try {
       final t = await CleiCore.instance.diagnostics();
-      setState(() => _text = 'Clei Server v$appVersion\n$t');
+      setState(() => _text = tr('Clei Server v{0}\n{1}', [appVersion, t]));
     } catch (e) {
-      setState(() => _text = 'Erro ao ler diagnóstico: $e');
+      setState(() => _text = tr('Erro ao ler diagnóstico: {0}', [e]));
     }
   }
 
@@ -34,19 +35,19 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Diagnóstico'),
+        title: Text(tr('Diagnóstico')),
         actions: [
           IconButton(
             icon: const Icon(Icons.copy_rounded),
-            tooltip: 'Copiar',
+            tooltip: tr('Copiar'),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: _text));
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copiado')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Copiado'))));
             },
           ),
           IconButton(
             icon: const Icon(Icons.delete_sweep_rounded),
-            tooltip: 'Limpar',
+            tooltip: tr('Limpar'),
             onPressed: () async {
               await CleiCore.instance.clearDiagnostics();
               _load();

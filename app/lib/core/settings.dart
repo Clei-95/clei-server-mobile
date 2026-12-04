@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'core.dart';
+import '../i18n.dart';
 
 /// Um serviço web de um servidor (Portainer, Grafana, etc.).
 class WebService {
@@ -182,6 +183,7 @@ class AppSettings extends ChangeNotifier {
   String updateSource = 'github'; // github | server | both
   int lockAfterSeconds = 30;
   String themeMode = 'system'; // system | light | dark
+  String language = 'system'; // system | pt | en
   double terminalFontSize = 13;
   String terminalTheme = 'auto'; // 'auto' segue o tema do app; senão id em terminal_themes.dart
   List<Snippet> snippets = [
@@ -236,6 +238,7 @@ class AppSettings extends ChangeNotifier {
       updateCheck = m['updateCheck'] ?? true;
       updateSource = m['updateSource'] ?? 'github';
       themeMode = m['themeMode'] ?? 'system';
+      language = m['language'] ?? 'system';
       terminalFontSize = (m['terminalFontSize'] as num?)?.toDouble() ?? 13;
       terminalTheme = m['terminalTheme'] ?? 'auto';
       if (m['snippets2'] is List) {
@@ -317,7 +320,7 @@ class AppSettings extends ChangeNotifier {
 
   /// Liga/desliga a proteção das senhas pela biometria (com o cofre aberto).
   Future<void> setVault(bool on) async {
-    if (secretsLocked) throw StateError('cofre fechado');
+    if (secretsLocked) throw StateError(tr('cofre fechado'));
     if (on) await CleiCore.instance.vaultCreate();
     vaultEnabled = on;
     _savedSecrets.clear();
@@ -370,6 +373,7 @@ class AppSettings extends ChangeNotifier {
         'updateSource': updateSource,
         'activeId': activeId,
         'themeMode': themeMode,
+        'language': language,
         'terminalFontSize': terminalFontSize,
         'terminalTheme': terminalTheme,
         'snippets2': snippets.map((e) => e.toJson()).toList(),

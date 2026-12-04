@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import '../screens/files/fs.dart';
+import '../i18n.dart';
 import 'core.dart';
 import 'settings.dart';
 
@@ -41,7 +42,7 @@ class ServerAlerts {
       s.alertTopic = 'clei-${List.generate(20, (_) => 'abcdefghijkmnpqrstuvwxyz23456789'[r.nextInt(32)]).join()}';
     }
     // 1) ntfy (só cria se não existir).
-    await fs.exec('command -v docker >/dev/null || { echo "Docker não encontrado no servidor"; exit 1; }; '
+    await fs.exec('command -v docker >/dev/null || { echo "${tr('Docker não encontrado no servidor')}"; exit 1; }; '
         'docker inspect $_container >/dev/null 2>&1 || '
         'docker run -d --name $_container --restart unless-stopped -p ${s.alertPort}:80 '
         '-v clei-ntfy-cache:/var/cache/ntfy $_image serve --cache-file /var/cache/ntfy/cache.db '
@@ -93,7 +94,40 @@ class ServerAlerts {
     return out.reversed.toList();
   }
 
-  static String _script(ServerConfig s) => r'''#!/bin/bash
+  /// Textos do script no idioma do app (o script é gerado em português).
+  static const _scriptEn = {
+    'Alertas ativos em \$HOST': 'Alerts active on \$HOST',
+    'Você vai receber um aviso quando algo precisar de atenção.': "You'll get a notification when something needs attention.",
+    'print \$1" de "\$2': 'print \$1" of "\$2',
+    'Disco \$mnt em \$pct%': 'Disk \$mnt at \$pct%',
+    '\$info usados em \$HOST': '\$info used on \$HOST',
+    'Memória em \$memp%': 'Memory at \$memp%',
+    'Pouca RAM livre em \$HOST': 'Low free RAM on \$HOST',
+    'Container \$name reiniciando': 'Container \$name restarting',
+    'Está em loop de reinício em \$HOST': 'Stuck in a restart loop on \$HOST',
+    'Container \$name parou': 'Container \$name stopped',
+    'Saiu com código \$code em \$HOST': 'Exited with code \$code on \$HOST',
+    'Disco \${key#disk:} normalizado': 'Disk \${key#disk:} back to normal',
+    'Uso abaixo de \$DISK% em \$HOST': 'Usage below \$DISK% on \$HOST',
+    'Memória normalizada': 'Memory back to normal',
+    'RAM abaixo de \$MEM% em \$HOST': 'RAM below \$MEM% on \$HOST',
+    'Container \${n%:restarting} estável': 'Container \${n%:restarting} stable',
+    'Parou de reiniciar em \$HOST': 'Stopped restarting on \$HOST',
+    'Container \$n voltou': 'Container \$n is back',
+    'Rodando de novo em \$HOST': 'Running again on \$HOST',
+  };
+
+  static String _script(ServerConfig s) {
+    var t = _scriptPt(s);
+    if (I18n.lang != 'pt') {
+      for (final e in _scriptEn.entries) {
+        t = t.replaceAll(e.key, e.value);
+      }
+    }
+    return t;
+  }
+
+  static String _scriptPt(ServerConfig s) => r'''#!/bin/bash
 # Alertas do Clei Server (gerado pelo app; o cron roda a cada 5 min).
 URL="http://127.0.0.1:__PORT__/__TOPIC__"
 DISK=__DISK__

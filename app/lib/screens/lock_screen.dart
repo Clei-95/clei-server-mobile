@@ -5,6 +5,7 @@ import '../core/core.dart';
 import '../core/settings.dart';
 import '../theme.dart';
 import '../widgets/clei_logo.dart';
+import '../i18n.dart';
 
 class LockScreen extends StatefulWidget {
   final VoidCallback onUnlocked;
@@ -42,21 +43,21 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
     try {
       final supported = await _auth.isDeviceSupported();
       if (!supported) {
-        setState(() => _error = 'Configure uma digital, rosto ou PIN no aparelho para usar o app.');
+        setState(() => _error = tr('Configure uma digital, rosto ou PIN no aparelho para usar o app.'));
         return;
       }
       final ok = await _auth.authenticate(
-        localizedReason: 'Desbloquear o Clei Server',
+        localizedReason: tr('Desbloquear o Clei Server'),
         // Permite PIN/padrão do aparelho como alternativa à biometria.
         biometricOnly: false,
       );
       if (ok) {
         if (await _openVault()) widget.onUnlocked();
       } else {
-        setState(() => _error = 'Autenticação cancelada.');
+        setState(() => _error = tr('Autenticação cancelada.'));
       }
     } catch (e) {
-      setState(() => _error = 'Falha na autenticação: $e');
+      setState(() => _error = tr('Falha na autenticação: {0}', [e]));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -70,8 +71,7 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
       await s.unlockSecrets();
       return true;
     } on VaultAuthRequired {
-      setState(() => _error = 'As senhas só abrem com digital ou PIN '
-          '(o reconhecimento de rosto deste aparelho não vale para o cofre). Tente de novo.');
+      setState(() => _error = tr('As senhas só abrem com digital ou PIN (o reconhecimento de rosto deste aparelho não vale para o cofre). Tente de novo.'));
       return false;
     } catch (e) {
       if (!mounted) return false;
@@ -79,13 +79,11 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
         context: context,
         barrierDismissible: false,
         builder: (_) => AlertDialog(
-          title: const Text('Não foi possível abrir o cofre'),
-          content: Text('As senhas e chaves salvas não puderam ser lidas. Isso acontece quando o '
-              'bloqueio de tela do aparelho é removido ou trocado.\n\n($e)\n\n'
-              'Você pode continuar e cadastrar as senhas de novo em cada servidor.'),
+          title: Text(tr('Não foi possível abrir o cofre')),
+          content: Text(tr('As senhas e chaves salvas não puderam ser lidas. Isso acontece quando o bloqueio de tela do aparelho é removido ou trocado.\n\n({0})\n\nVocê pode continuar e cadastrar as senhas de novo em cada servidor.', [e])),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Tentar de novo')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Continuar sem senhas')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Tentar de novo'))),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Continuar sem senhas'))),
           ],
         ),
       );
@@ -134,12 +132,12 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: CleiColors.text),
                 ),
                 const SizedBox(height: 8),
-                Text('Seu home-lab, no bolso.', style: TextStyle(color: CleiColors.muted)),
+                Text(tr('Seu home-lab, no bolso.'), style: TextStyle(color: CleiColors.muted)),
                 const SizedBox(height: 40),
                 FilledButton.icon(
                   onPressed: _busy ? null : _unlock,
                   icon: const Icon(Icons.fingerprint),
-                  label: const Text('Desbloquear'),
+                  label: Text(tr('Desbloquear')),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 16),

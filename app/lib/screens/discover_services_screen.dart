@@ -7,6 +7,7 @@ import '../core/settings.dart';
 import '../theme.dart';
 import '../widgets/clei_header.dart';
 import 'files/fs.dart';
+import '../i18n.dart';
 
 class _Found {
   final DockerContainer c;
@@ -127,12 +128,12 @@ class _DiscoverServicesScreenState extends State<DiscoverServicesScreen> {
     return Scaffold(
       appBar: CleiHeader(
         icon: Icons.travel_explore_rounded,
-        title: 'Encontrar serviços',
+        title: tr('Encontrar serviços'),
         subtitle: widget.server.name,
         onClose: () => Navigator.pop(context),
         progress: _busy ? 0 : null,
         actions: [
-          IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: 'Procurar de novo', onPressed: _busy ? null : _scan),
+          IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: tr('Procurar de novo'), onPressed: _busy ? null : _scan),
         ],
       ),
       body: _error != null
@@ -147,15 +148,14 @@ class _DiscoverServicesScreenState extends State<DiscoverServicesScreen> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const CircularProgressIndicator(),
                     const SizedBox(height: 16),
-                    Text('Testando as portas dos containers…', style: TextStyle(color: CleiColors.muted)),
+                    Text(tr('Testando as portas dos containers…'), style: TextStyle(color: CleiColors.muted)),
                   ]),
                 )
               : found.isEmpty
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(32),
-                        child: Text('Nenhum container novo com interface web.\n'
-                            'Os que já estão na lista de serviços não aparecem aqui.',
+                        child: Text(tr('Nenhum container novo com interface web.\nOs que já estão na lista de serviços não aparecem aqui.'),
                             textAlign: TextAlign.center, style: TextStyle(color: CleiColors.muted)),
                       ),
                     )
@@ -190,7 +190,7 @@ class _DiscoverServicesScreenState extends State<DiscoverServicesScreen> {
           : FloatingActionButton.extended(
               onPressed: _busy || n == 0 ? null : _add,
               icon: const Icon(Icons.add_rounded),
-              label: Text('Adicionar $n'),
+              label: Text(tr('Adicionar {0}', [n])),
             ),
     );
   }

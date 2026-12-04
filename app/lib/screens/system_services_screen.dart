@@ -10,6 +10,7 @@ import '../terminal_themes.dart';
 import '../theme.dart';
 import '../widgets/clei_header.dart';
 import 'files/fs.dart';
+import '../i18n.dart';
 
 /// Um serviço do systemd.
 class SysService {
@@ -57,7 +58,7 @@ class Sudo {
         pw = null;
       }
     }
-    throw StateError('senha do sudo incorreta');
+    throw StateError(tr('senha do sudo incorreta'));
   }
 
   static Future<String?> _ask(BuildContext context, ServerConfig server, {bool wrong = false}) {
@@ -65,12 +66,12 @@ class Sudo {
     return showDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Senha do sudo'),
+        title: Text(tr('Senha do sudo')),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
             wrong
-                ? 'Senha incorreta. Tente de novo.'
-                : 'Esta ação precisa de administrador em ${server.name}. A senha fica só na memória até fechar o app.',
+                ? tr('Senha incorreta. Tente de novo.')
+                : tr('Esta ação precisa de administrador em {0}. A senha fica só na memória até fechar o app.', [server.name]),
             style: TextStyle(fontSize: 13, color: wrong ? CleiColors.bad : CleiColors.muted),
           ),
           const SizedBox(height: 12),
@@ -78,12 +79,12 @@ class Sudo {
             controller: c,
             obscureText: true,
             autofocus: true,
-            decoration: InputDecoration(labelText: 'Senha de ${server.sshUser}'),
+            decoration: InputDecoration(labelText: tr('Senha de {0}', [server.sshUser])),
             onSubmitted: (v) => Navigator.pop(context, v),
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
           FilledButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('OK')),
         ],
       ),
@@ -174,19 +175,19 @@ class _SystemServicesScreenState extends State<SystemServicesScreen> {
     final list = _list ?? [];
     final failed = list.where((s) => s.failed).length;
     final chips = {
-      'running': 'Ativos (${list.where((s) => s.isActive).length})',
-      'failed': 'Com falha ($failed)',
-      'stopped': 'Parados',
-      'all': 'Todos',
+      'running': tr('Ativos ({0})', [list.where((s) => s.isActive).length]),
+      'failed': tr('Com falha ({0})', [failed]),
+      'stopped': tr('Parados'),
+      'all': tr('Todos'),
     };
     return Scaffold(
       appBar: CleiHeader(
         icon: Icons.settings_suggest_rounded,
-        title: 'Serviços do sistema',
+        title: tr('Serviços do sistema'),
         subtitle: '${widget.server.name} · systemd',
         onClose: () => Navigator.pop(context),
         progress: _loading ? 0 : null,
-        actions: [IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: 'Atualizar', onPressed: _load)],
+        actions: [IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: tr('Atualizar'), onPressed: _load)],
         strip: SizedBox(
           height: 42,
           child: ListView(
@@ -225,9 +226,9 @@ class _SystemServicesScreenState extends State<SystemServicesScreen> {
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
                       child: TextField(
                         controller: _search,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           prefixIcon: Icon(Icons.search_rounded),
-                          hintText: 'Filtrar por nome',
+                          hintText: tr('Filtrar por nome'),
                           isDense: true,
                         ),
                         onChanged: (_) => setState(() {}),
@@ -257,7 +258,7 @@ class _SystemServicesScreenState extends State<SystemServicesScreen> {
                     if (_visible.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(32),
-                        child: Center(child: Text('Nenhum serviço', style: TextStyle(color: CleiColors.muted))),
+                        child: Center(child: Text(tr('Nenhum serviço'), style: TextStyle(color: CleiColors.muted))),
                       ),
                   ]),
                 ),
@@ -328,11 +329,11 @@ class _ServiceDetailScreenState extends State<_ServiceDetailScreen> {
         builder: (_) => AlertDialog(
           title: Text('$label ${widget.service.name}?'),
           content: widget.service.name == 'ssh' || widget.service.name == 'tailscaled'
-              ? Text('Atenção: este serviço é o que mantém o app conectado ao servidor.',
+              ? Text(tr('Atenção: este serviço é o que mantém o app conectado ao servidor.'),
                   style: TextStyle(color: CleiColors.bad))
               : null,
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
             FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(label)),
           ],
         ),
@@ -344,7 +345,7 @@ class _ServiceDetailScreenState extends State<_ServiceDetailScreen> {
       await Sudo.run(context, widget.server, 'systemctl $verb $_unit');
       _snack('$label: ok');
     } catch (e) {
-      if ('$e' != 'Bad state: cancelado') _snack('$label falhou: ${friendlyError(e)}');
+      if ('$e' != 'Bad state: cancelado') _snack(tr('{0} falhou: {1}', [label, friendlyError(e)]));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -381,7 +382,7 @@ class _ServiceDetailScreenState extends State<_ServiceDetailScreen> {
         subtitle: p['Description'] ?? widget.service.description,
         onClose: () => Navigator.pop(context),
         progress: _busy ? 0 : null,
-        actions: [IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: 'Atualizar', onPressed: _refresh)],
+        actions: [IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: tr('Atualizar'), onPressed: _refresh)],
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
@@ -398,35 +399,35 @@ class _ServiceDetailScreenState extends State<_ServiceDetailScreen> {
             if (p['MemoryCurrent'] != null)
               Text('RAM ${_mem(p['MemoryCurrent']!)}', style: TextStyle(color: CleiColors.muted, fontSize: 12)),
             if ((p['NRestarts'] ?? '0') != '0')
-              Text('${p['NRestarts']} reinício(s)', style: TextStyle(color: CleiColors.warn, fontSize: 12)),
+              Text(tr('{0} reinício(s)', [p['NRestarts']]), style: TextStyle(color: CleiColors.warn, fontSize: 12)),
             if ((p['ActiveEnterTimestamp'] ?? '').isNotEmpty)
-              Text('desde ${p['ActiveEnterTimestamp']}', style: TextStyle(color: CleiColors.muted, fontSize: 12)),
+              Text(tr('desde {0}', [p['ActiveEnterTimestamp']]), style: TextStyle(color: CleiColors.muted, fontSize: 12)),
           ]),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
           child: Wrap(children: [
-            btn(Icons.play_arrow_rounded, 'start', 'Iniciar', enabled: active != 'active'),
-            btn(Icons.stop_rounded, 'stop', 'Parar', enabled: active == 'active'),
-            btn(Icons.restart_alt_rounded, 'restart', 'Reiniciar'),
+            btn(Icons.play_arrow_rounded, 'start', tr('Iniciar'), enabled: active != 'active'),
+            btn(Icons.stop_rounded, 'stop', tr('Parar'), enabled: active == 'active'),
+            btn(Icons.restart_alt_rounded, 'restart', tr('Reiniciar')),
             if (enabled == 'enabled')
-              btn(Icons.toggle_on_rounded, 'disable', 'Tirar do boot')
+              btn(Icons.toggle_on_rounded, 'disable', tr('Tirar do boot'))
             else if (enabled == 'disabled')
-              btn(Icons.toggle_off_rounded, 'enable', 'Ligar no boot'),
+              btn(Icons.toggle_off_rounded, 'enable', tr('Ligar no boot')),
           ]),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
           child: Row(children: [
-            Text('LOGS (últimas 300 linhas)',
+            Text(tr('LOGS (últimas 300 linhas)'),
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CleiColors.muted)),
             const Spacer(),
             IconButton(
               icon: const Icon(Icons.copy_rounded, size: 18),
-              tooltip: 'Copiar logs',
+              tooltip: tr('Copiar logs'),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: _logs));
-                _snack('Logs copiados');
+                _snack(tr('Logs copiados'));
               },
             ),
           ]),
@@ -440,7 +441,7 @@ class _ServiceDetailScreenState extends State<_ServiceDetailScreen> {
                 controller: _logScroll,
                 padding: const EdgeInsets.all(10),
                 child: SelectableText(
-                  _logs.isEmpty ? 'Carregando…' : _logs,
+                  _logs.isEmpty ? tr('Carregando…') : _logs,
                   style: TextStyle(fontFamily: monoFont, fontSize: 11.5, color: theme.foreground, height: 1.3),
                 ),
               ),

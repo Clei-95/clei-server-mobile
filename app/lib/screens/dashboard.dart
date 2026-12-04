@@ -22,6 +22,7 @@ import 'files/explorer_screen.dart';
 import 'server_edit_screen.dart';
 import 'terminal_screen.dart';
 import 'web_screen.dart';
+import '../i18n.dart';
 
 class Dashboard extends StatefulWidget {
   final NetStatus status;
@@ -114,7 +115,7 @@ class _DashboardState extends State<Dashboard> {
             ),
           ListTile(
             leading: const Icon(Icons.add_rounded),
-            title: const Text('Adicionar servidor da tailnet'),
+            title: Text(tr('Adicionar servidor da tailnet')),
             onTap: () {
               Navigator.pop(ctx);
               addServerFlow(context);
@@ -145,20 +146,20 @@ class _DashboardState extends State<Dashboard> {
             onEdit: () => _open(ServerEditScreen(server: srv)),
           ),
           const SizedBox(height: 20),
-          const _SectionTitle('Hardware'),
+          _SectionTitle(tr('Hardware')),
           const SizedBox(height: 10),
           HardwareCard(server: srv),
           const SizedBox(height: 24),
-          const _SectionTitle('Ferramentas'),
+          _SectionTitle(tr('Ferramentas')),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
               child: _Tile(
                 icon: Icons.terminal_rounded,
-                title: 'Terminal',
+                title: tr('Terminal'),
                 subtitle: TerminalSessions.instance.forServer(srv).isEmpty
                     ? 'SSH'
-                    : 'SSH · ${TerminalSessions.instance.forServer(srv).length} aberta(s)',
+                    : tr('SSH · {0} aberta(s)', [TerminalSessions.instance.forServer(srv).length]),
                 color: CleiColors.accent,
                 enabled: true, // sempre clicável: se falhar, mostra o erro
                 onTap: () => _open(TerminalScreen(server: srv)),
@@ -168,7 +169,7 @@ class _DashboardState extends State<Dashboard> {
             Expanded(
               child: _Tile(
                 icon: Icons.folder_rounded,
-                title: 'Arquivos',
+                title: tr('Arquivos'),
                 subtitle: 'SFTP',
                 color: CleiColors.accent2,
                 enabled: true,
@@ -179,8 +180,8 @@ class _DashboardState extends State<Dashboard> {
             Expanded(
               child: _Tile(
                 icon: Icons.view_in_ar_rounded,
-                title: 'Docker',
-                subtitle: 'Containers',
+                title: tr('Docker'),
+                subtitle: tr('Containers'),
                 color: CleiColors.warn,
                 enabled: true,
                 onTap: () => _open(ContainersScreen(server: srv)),
@@ -192,8 +193,8 @@ class _DashboardState extends State<Dashboard> {
             Expanded(
               child: _Tile(
                 icon: Icons.settings_suggest_rounded,
-                title: 'Sistema',
-                subtitle: 'Serviços',
+                title: tr('Sistema'),
+                subtitle: tr('Serviços'),
                 color: CleiColors.accent2,
                 enabled: true,
                 onTap: () => _open(SystemServicesScreen(server: srv)),
@@ -203,8 +204,8 @@ class _DashboardState extends State<Dashboard> {
             Expanded(
               child: _Tile(
                 icon: Icons.swap_horiz_rounded,
-                title: 'Túneis',
-                subtitle: Tunnels.instance.count == 0 ? 'Portas' : '${Tunnels.instance.count} ligado(s)',
+                title: tr('Túneis'),
+                subtitle: Tunnels.instance.count == 0 ? tr('Portas') : tr('{0} ligado(s)', [Tunnels.instance.count]),
                 color: CleiColors.accent,
                 enabled: true,
                 onTap: () => _open(TunnelsScreen(server: srv)),
@@ -214,8 +215,8 @@ class _DashboardState extends State<Dashboard> {
             Expanded(
               child: _Tile(
                 icon: Icons.notifications_active_rounded,
-                title: 'Alertas',
-                subtitle: srv.alertTopic.isEmpty ? 'Desligados' : 'Ativos',
+                title: tr('Alertas'),
+                subtitle: srv.alertTopic.isEmpty ? tr('Desligados') : tr('Ativos'),
                 color: srv.alertTopic.isEmpty ? CleiColors.muted : CleiColors.ok,
                 enabled: true,
                 onTap: () => _open(AlertsScreen(server: srv)),
@@ -227,8 +228,8 @@ class _DashboardState extends State<Dashboard> {
             Expanded(
               child: _Tile(
                 icon: Icons.pie_chart_rounded,
-                title: 'Discos',
-                subtitle: 'Espaço',
+                title: tr('Discos'),
+                subtitle: tr('Espaço'),
                 color: CleiColors.warn,
                 enabled: true,
                 onTap: () => _open(DiskUsageScreen(server: srv)),
@@ -238,7 +239,7 @@ class _DashboardState extends State<Dashboard> {
             Expanded(
               child: _Tile(
                 icon: Icons.monitor_heart_rounded,
-                title: 'Saúde',
+                title: tr('Saúde'),
                 subtitle: 'SMART',
                 color: CleiColors.ok,
                 enabled: true,
@@ -249,8 +250,8 @@ class _DashboardState extends State<Dashboard> {
             Expanded(
               child: _Tile(
                 icon: Icons.receipt_long_rounded,
-                title: 'Logs',
-                subtitle: 'Sistema',
+                title: tr('Logs'),
+                subtitle: tr('Sistema'),
                 color: CleiColors.accent2,
                 enabled: true,
                 onTap: () => _open(SystemLogsScreen(server: srv)),
@@ -258,12 +259,12 @@ class _DashboardState extends State<Dashboard> {
             ),
           ]),
           const SizedBox(height: 24),
-          const _SectionTitle('Serviços'),
+          _SectionTitle(tr('Serviços')),
           const SizedBox(height: 10),
           if (srv.services.isEmpty)
             Padding(
               padding: EdgeInsets.all(12),
-              child: Text('Nenhum serviço neste servidor. Toque no lápis do servidor para adicionar.',
+              child: Text(tr('Nenhum serviço neste servidor. Toque no lápis do servidor para adicionar.'),
                   style: TextStyle(color: CleiColors.muted)),
             ),
           for (final s in srv.services) ...[
@@ -283,16 +284,16 @@ class _DashboardState extends State<Dashboard> {
         const SizedBox(height: 40),
         const Center(child: CleiLogo(size: 72)),
         const SizedBox(height: 16),
-        const Text('Conectado à tailnet!',
+        Text(tr('Conectado à tailnet!'),
             textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        Text('Escolha qual máquina você quer gerenciar.',
+        Text(tr('Escolha qual máquina você quer gerenciar.'),
             textAlign: TextAlign.center, style: TextStyle(color: CleiColors.muted)),
         const SizedBox(height: 28),
         FilledButton.icon(
           onPressed: () => addServerFlow(context),
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Adicionar servidor'),
+          label: Text(tr('Adicionar servidor')),
         ),
       ]);
 }
@@ -365,18 +366,18 @@ class _ServerCard extends StatelessWidget {
                 ]),
                 const SizedBox(height: 4),
                 Text(
-                  checking ? 'Verificando…' : (up ? 'Online · ${ping}ms' : 'Sem resposta na porta SSH'),
+                  checking ? tr('Verificando…') : (up ? tr('Online · {0}ms', [ping]) : tr('Sem resposta na porta SSH')),
                   style: TextStyle(color: checking ? CleiColors.muted : (up ? CleiColors.ok : CleiColors.bad)),
                 ),
                 Text(
-                  name == host ? 'na tailnet' : host,
+                  name == host ? tr('na tailnet') : host,
                   style: TextStyle(color: CleiColors.muted, fontSize: 12),
                 ),
               ]),
             ),
             IconButton(
               icon: Icon(Icons.edit_rounded, size: 20, color: CleiColors.muted),
-              tooltip: 'Editar servidor',
+              tooltip: tr('Editar servidor'),
               onPressed: onEdit,
             ),
           ]),

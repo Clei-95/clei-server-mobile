@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/clei_header.dart';
 import 'files/fs.dart';
 import 'web_screen.dart';
+import '../i18n.dart';
 
 /// Túneis abertos agora (continuam ligados ao sair da tela, até fechar o app).
 class Tunnels extends ChangeNotifier {
@@ -38,7 +39,7 @@ class Tunnels extends ChangeNotifier {
       try {
         await _core.forwardTest(id, t.remoteHost, t.remotePort);
       } catch (e) {
-        throw 'Nada respondendo em ${t.remoteHost}:${t.remotePort} no servidor';
+        throw tr('Nada respondendo em {0}:{1} no servidor', [t.remoteHost, t.remotePort]);
       }
       final port = await _core.forwardStart(id, t.remoteHost, t.remotePort, localPort: t.localPort);
       _active[k] = (id, port);
@@ -120,7 +121,7 @@ class _TunnelsScreenState extends State<TunnelsScreen> {
     ..showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _edit({TunnelConfig? t, int? port, String? suggestion}) async {
-    final name = TextEditingController(text: t?.name ?? suggestion ?? (port != null ? 'Porta $port' : ''));
+    final name = TextEditingController(text: t?.name ?? suggestion ?? (port != null ? tr('Porta {0}', [port]) : ''));
     final host = TextEditingController(text: t?.remoteHost ?? 'localhost');
     final rport = TextEditingController(text: '${t?.remotePort ?? port ?? ''}');
     final lport = TextEditingController(text: t == null || t.localPort == 0 ? '' : '${t.localPort}');
@@ -129,17 +130,17 @@ class _TunnelsScreenState extends State<TunnelsScreen> {
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (context, set) => AlertDialog(
-          title: Text(t == null ? 'Novo túnel' : 'Editar túnel'),
+          title: Text(t == null ? tr('Novo túnel') : tr('Editar túnel')),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'Nome')),
+              TextField(controller: name, decoration: InputDecoration(labelText: tr('Nome'))),
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(
                   flex: 3,
                   child: TextField(
                       controller: host,
-                      decoration: const InputDecoration(labelText: 'Host (visto do servidor)')),
+                      decoration: InputDecoration(labelText: tr('Host (visto do servidor)'))),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -147,7 +148,7 @@ class _TunnelsScreenState extends State<TunnelsScreen> {
                   child: TextField(
                     controller: rport,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Porta'),
+                    decoration: InputDecoration(labelText: tr('Porta')),
                   ),
                 ),
               ]),
@@ -155,12 +156,12 @@ class _TunnelsScreenState extends State<TunnelsScreen> {
               TextField(
                 controller: lport,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Porta no celular (vazio = automática)'),
+                decoration: InputDecoration(labelText: tr('Porta no celular (vazio = automática)')),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('É uma página web'),
-                subtitle: const Text('Mostra o botão para abrir no app', style: TextStyle(fontSize: 12)),
+                title: Text(tr('É uma página web')),
+                subtitle: Text(tr('Mostra o botão para abrir no app'), style: TextStyle(fontSize: 12)),
                 value: web,
                 onChanged: (v) => set(() => web = v),
               ),
@@ -170,10 +171,10 @@ class _TunnelsScreenState extends State<TunnelsScreen> {
             if (t != null)
               TextButton(
                 onPressed: () => Navigator.pop(context, 'delete'),
-                child: Text('Remover', style: TextStyle(color: CleiColors.bad)),
+                child: Text(tr('Remover'), style: TextStyle(color: CleiColors.bad)),
               ),
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(context, 'save'), child: const Text('Salvar')),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
+            FilledButton(onPressed: () => Navigator.pop(context, 'save'), child: Text(tr('Salvar'))),
           ],
         ),
       ),
@@ -185,11 +186,11 @@ class _TunnelsScreenState extends State<TunnelsScreen> {
     } else {
       final p = int.tryParse(rport.text.trim());
       if (p == null || p <= 0 || p > 65535) {
-        _snack('Porta inválida');
+        _snack(tr('Porta inválida'));
         return;
       }
       final nt = TunnelConfig(
-        name: name.text.trim().isEmpty ? 'Porta $p' : name.text.trim(),
+        name: name.text.trim().isEmpty ? tr('Porta {0}', [p]) : name.text.trim(),
         remoteHost: host.text.trim().isEmpty ? 'localhost' : host.text.trim(),
         remotePort: p,
         localPort: int.tryParse(lport.text.trim()) ?? 0,
@@ -227,31 +228,30 @@ class _TunnelsScreenState extends State<TunnelsScreen> {
     return Scaffold(
       appBar: CleiHeader(
         icon: Icons.swap_horiz_rounded,
-        title: 'Túneis SSH',
-        subtitle: '${_s.name} → este celular',
+        title: tr('Túneis SSH'),
+        subtitle: tr('{0} → este celular', [_s.name]),
         onClose: () => Navigator.pop(context),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _edit(),
-        tooltip: 'Novo túnel',
+        tooltip: tr('Novo túnel'),
         child: const Icon(Icons.add_rounded),
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 96), children: [
         Text(
-          'Leva uma porta do servidor (mesmo as que só escutam em localhost) para 127.0.0.1 neste celular, '
-          'pelo SSH. Os túneis ficam ligados até você desligar ou fechar o app.',
+          tr('Leva uma porta do servidor (mesmo as que só escutam em localhost) para 127.0.0.1 neste celular, pelo SSH. Os túneis ficam ligados até você desligar ou fechar o app.'),
           style: TextStyle(fontSize: 12, color: CleiColors.muted),
         ),
         const SizedBox(height: 12),
         if (_s.tunnels.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: Text('Nenhum túnel ainda', style: TextStyle(color: CleiColors.muted))),
+            child: Center(child: Text(tr('Nenhum túnel ainda'), style: TextStyle(color: CleiColors.muted))),
           ),
         for (final t in _s.tunnels) _tile(t),
         if (suggestions.isNotEmpty) ...[
           const SizedBox(height: 20),
-          Text('PORTAS ABERTAS NO SERVIDOR',
+          Text(tr('PORTAS ABERTAS NO SERVIDOR'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CleiColors.muted)),
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
@@ -259,12 +259,12 @@ class _TunnelsScreenState extends State<TunnelsScreen> {
               ActionChip(
                 avatar: Icon(p.$3 ? Icons.lock_outline_rounded : Icons.public_rounded, size: 16),
                 label: Text(p.$2.isEmpty ? '${p.$1}' : '${p.$1} · ${p.$2}', style: const TextStyle(fontSize: 12)),
-                tooltip: p.$3 ? 'Só no servidor (localhost)' : 'Aberta na rede',
+                tooltip: p.$3 ? tr('Só no servidor (localhost)') : tr('Aberta na rede'),
                 onPressed: () => _edit(port: p.$1, suggestion: p.$2.isEmpty ? null : p.$2),
               ),
           ]),
           const SizedBox(height: 6),
-          Text('🔒 = só escuta no próprio servidor: precisa de túnel para abrir no celular.',
+          Text(tr('🔒 = só escuta no próprio servidor: precisa de túnel para abrir no celular.'),
               style: TextStyle(fontSize: 11, color: CleiColors.muted)),
         ],
       ]),
@@ -291,7 +291,7 @@ class _TunnelsScreenState extends State<TunnelsScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(t.name, style: TextStyle(fontWeight: FontWeight.w700, color: CleiColors.text)),
                   Text(
-                    '${t.remoteHost}:${t.remotePort}  →  ${on ? '127.0.0.1:$port' : 'celular'}',
+                    '${t.remoteHost}:${t.remotePort}  →  ${on ? '127.0.0.1:$port' : tr('celular')}',
                     style: TextStyle(fontFamily: monoFont, fontSize: 12, color: CleiColors.muted),
                   ),
                 ]),
@@ -318,15 +318,15 @@ class _TunnelsScreenState extends State<TunnelsScreen> {
                   TextButton.icon(
                     onPressed: () => _open(t),
                     icon: const Icon(Icons.open_in_browser_rounded, size: 18),
-                    label: const Text('Abrir'),
+                    label: Text(tr('Abrir')),
                   ),
                 TextButton.icon(
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: '127.0.0.1:$port'));
-                    _snack('Endereço copiado');
+                    _snack(tr('Endereço copiado'));
                   },
                   icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: const Text('Copiar endereço'),
+                  label: Text(tr('Copiar endereço')),
                 ),
               ]),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../i18n.dart';
 
 /// Cabeçalho padrão das telas internas (opção "A"): ícone do serviço num
 /// quadradinho colorido, nome + subtítulo, ações e o X para fechar.
@@ -96,7 +97,7 @@ class CleiHeader extends StatelessWidget implements PreferredSizeWidget {
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
                   color: CleiColors.text,
-                  tooltip: 'Fechar',
+                  tooltip: tr('Fechar'),
                   onPressed: onClose,
                 ),
               const SizedBox(width: 4),

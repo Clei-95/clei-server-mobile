@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/core.dart';
 import '../../core/settings.dart';
+import '../../i18n.dart';
 
 /// Raiz do armazenamento interno do celular.
 const phoneRoot = '/storage/emulated/0';
@@ -177,7 +178,7 @@ class LocalFs implements Fs {
   @override
   String get key => 'local';
   @override
-  String get label => 'Celular';
+  String get label => tr('Celular');
   @override
   IconData get icon => Icons.smartphone_rounded;
   @override
@@ -256,7 +257,7 @@ class LocalFs implements Fs {
   @override
   Future<Uint8List> read(String path, {int max = 12 << 20}) async {
     final f = File(path);
-    if (await f.length() > max) throw Exception('arquivo grande demais');
+    if (await f.length() > max) throw Exception(tr('arquivo grande demais'));
     return f.readAsBytes();
   }
 
@@ -283,15 +284,15 @@ class LocalFs implements Fs {
 class StoragePermissionError implements Exception {
   const StoragePermissionError();
   @override
-  String toString() => 'Sem permissão para acessar os arquivos do celular.';
+  String toString() => tr('Sem permissão para acessar os arquivos do celular.');
 }
 
 String fmtSize(int b) {
   if (b < 1024) return '$b B';
-  if (b < 1 << 20) return '${(b / 1024).toStringAsFixed(1).replaceAll('.', ',')} KB';
-  if (b < 1 << 30) return '${(b / (1 << 20)).toStringAsFixed(1).replaceAll('.', ',')} MB';
-  if (b < 1 << 40) return '${(b / (1 << 30)).toStringAsFixed(1).replaceAll('.', ',')} GB';
-  return '${(b / (1 << 40)).toStringAsFixed(2).replaceAll('.', ',')} TB';
+  if (b < 1 << 20) return '${(b / 1024).toStringAsFixed(1).dec} KB';
+  if (b < 1 << 30) return '${(b / (1 << 20)).toStringAsFixed(1).dec} MB';
+  if (b < 1 << 40) return '${(b / (1 << 30)).toStringAsFixed(1).dec} GB';
+  return '${(b / (1 << 40)).toStringAsFixed(2).dec} TB';
 }
 
 String fmtDate(DateTime d) =>

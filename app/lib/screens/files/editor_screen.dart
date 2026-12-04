@@ -9,6 +9,7 @@ import '../../core/settings.dart';
 import '../../theme.dart';
 import '../../widgets/clei_header.dart';
 import 'fs.dart';
+import '../../i18n.dart';
 
 /// Editor de texto simples que abre e salva direto no servidor (ou no celular).
 class EditorScreen extends StatefulWidget {
@@ -55,7 +56,7 @@ class _EditorScreenState extends State<EditorScreen> {
   Future<void> _load() async {
     try {
       final bytes = await widget.fs.read(widget.path, max: 4 << 20);
-      if (bytes.take(8000).contains(0)) throw Exception('parece ser um arquivo binário');
+      if (bytes.take(8000).contains(0)) throw Exception(tr('parece ser um arquivo binário'));
       final s = utf8.decode(bytes, allowMalformed: true);
       _saved = s;
       _text.text = s;
@@ -72,9 +73,9 @@ class _EditorScreenState extends State<EditorScreen> {
       final data = _text.text;
       await widget.fs.write(widget.path, Uint8List.fromList(utf8.encode(data)));
       _saved = data;
-      _snack('Salvo');
+      _snack(tr('Salvo'));
     } catch (e) {
-      _snack('Erro ao salvar: ${friendlyError(e)}');
+      _snack(tr('Erro ao salvar: {0}', [friendlyError(e)]));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -98,7 +99,7 @@ class _EditorScreenState extends State<EditorScreen> {
     var i = text.indexOf(q.toLowerCase(), from);
     if (i < 0) i = text.indexOf(q.toLowerCase());
     if (i < 0) {
-      _snack('Não encontrado');
+      _snack(tr('Não encontrado'));
       return;
     }
     _text.selection = TextSelection(baseOffset: i, extentOffset: i + q.length);
@@ -114,12 +115,12 @@ class _EditorScreenState extends State<EditorScreen> {
     final r = await showDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Salvar alterações?'),
-        content: Text('"${baseName(widget.path)}" foi modificado.'),
+        title: Text(tr('Salvar alterações?')),
+        content: Text(tr('"{0}" foi modificado.', [baseName(widget.path)])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, 'discard'), child: const Text('Descartar')),
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, 'save'), child: const Text('Salvar')),
+          TextButton(onPressed: () => Navigator.pop(context, 'discard'), child: Text(tr('Descartar'))),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(context, 'save'), child: Text(tr('Salvar'))),
         ],
       ),
     );
@@ -162,18 +163,18 @@ class _EditorScreenState extends State<EditorScreen> {
               valueListenable: _undo,
               builder: (_, v, _) => IconButton(
                 icon: const Icon(Icons.undo_rounded),
-                tooltip: 'Desfazer',
+                tooltip: tr('Desfazer'),
                 onPressed: v.canUndo ? _undo.undo : null,
               ),
             ),
             IconButton(
               icon: const Icon(Icons.search_rounded),
-              tooltip: 'Buscar',
+              tooltip: tr('Buscar'),
               onPressed: () => setState(() => _searching = !_searching),
             ),
             IconButton(
               icon: Icon(Icons.save_rounded, color: _dirty ? CleiColors.accent : null),
-              tooltip: 'Salvar',
+              tooltip: tr('Salvar'),
               onPressed: _dirty && !_saving ? _save : null,
             ),
           ],
@@ -186,15 +187,15 @@ class _EditorScreenState extends State<EditorScreen> {
                         controller: _query,
                         autofocus: true,
                         style: const TextStyle(fontSize: 14),
-                        decoration: const InputDecoration(
-                          hintText: 'Buscar no arquivo',
+                        decoration: InputDecoration(
+                          hintText: tr('Buscar no arquivo'),
                           isDense: true,
                           contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
                         onSubmitted: (_) => _findNext(),
                       ),
                     ),
-                    StripButton(Icons.arrow_downward_rounded, tooltip: 'Próximo', onPressed: _findNext),
+                    StripButton(Icons.arrow_downward_rounded, tooltip: tr('Próximo'), onPressed: _findNext),
                   ]),
                 )
               : null,
@@ -205,7 +206,7 @@ class _EditorScreenState extends State<EditorScreen> {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text('Não foi possível abrir como texto:\n$_error',
+                      child: Text(tr('Não foi possível abrir como texto:\n{0}', [_error]),
                           textAlign: TextAlign.center, style: TextStyle(color: CleiColors.bad)),
                     ),
                   )
@@ -297,7 +298,7 @@ class _EditorKeys extends StatelessWidget {
         height: 48,
         decoration: BoxDecoration(color: CleiColors.bg, border: Border(top: BorderSide(color: CleiColors.border))),
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 4), children: [
-          k('Tab', '  '),
+          k(tr('Tab'), '  '),
           for (final c in [':', '-', '"', "'", '#', '=', '/', '{', '}', '[', ']', '(', ')', '<', '>', '\$', '_', '|', '~'])
             k(c),
           IconButton(icon: const Icon(Icons.text_decrease_rounded, size: 20), onPressed: () => onFont(-1)),

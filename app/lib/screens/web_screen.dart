@@ -7,6 +7,7 @@ import '../core/service_icons.dart';
 import '../core/settings.dart';
 import '../theme.dart';
 import '../widgets/clei_header.dart';
+import '../i18n.dart';
 
 /// User-agent de Chrome desktop (Linux) para o modo "versão desktop".
 const _desktopUA =
@@ -147,14 +148,14 @@ class _WebScreenState extends State<WebScreen> {
           progress: _web != null && _progress < 100 ? _progress / 100 : null,
           strip: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             StripButton(Icons.arrow_back_rounded,
-                tooltip: 'Página anterior', onPressed: _canGoBack ? () => _web?.goBack() : null),
+                tooltip: tr('Página anterior'), onPressed: _canGoBack ? () => _web?.goBack() : null),
             StripButton(Icons.arrow_forward_rounded,
-                tooltip: 'Próxima página', onPressed: _canGoForward ? () => _web?.goForward() : null),
-            StripButton(Icons.refresh_rounded, tooltip: 'Recarregar', onPressed: () => _web?.reload()),
+                tooltip: tr('Próxima página'), onPressed: _canGoForward ? () => _web?.goForward() : null),
+            StripButton(Icons.refresh_rounded, tooltip: tr('Recarregar'), onPressed: () => _web?.reload()),
             StripButton(Icons.desktop_windows_outlined,
-                tooltip: 'Versão desktop', active: _desktop, onPressed: _toggleDesktop),
+                tooltip: tr('Versão desktop'), active: _desktop, onPressed: _toggleDesktop),
             StripButton(Icons.home_outlined,
-                tooltip: 'Página inicial',
+                tooltip: tr('Página inicial'),
                 onPressed: _proxyUrl == null ? null : () => _web?.loadRequest(Uri.parse(_proxyUrl!))),
           ]),
         ),
@@ -162,7 +163,7 @@ class _WebScreenState extends State<WebScreen> {
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text('Não foi possível abrir ${widget.service.name}:\n$_error',
+                  child: Text(tr('Não foi possível abrir {0}:\n{1}', [widget.service.name, _error]),
                       textAlign: TextAlign.center, style: TextStyle(color: CleiColors.bad)),
                 ),
               )

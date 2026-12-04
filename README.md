@@ -4,16 +4,28 @@
 
 <h1 align="center">Clei Server</h1>
 
-<p align="center">Seu home-lab no bolso: um app Android para gerenciar servidores pela sua rede Tailscale.</p>
+<p align="center">Seu home-lab no bolso: um app Android para gerenciar servidores pela sua rede Tailscale.<br>
+<em>Your home lab in your pocket: an Android app to manage servers over your Tailscale network.</em></p>
+
+<p align="center"><a href="#português">Português</a> · <a href="#english">English</a> ·
+<a href="https://github.com/Clei-95/clei-server-mobile/releases/latest">Download (APK)</a></p>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" width="240" alt="Painel / Dashboard">
+  <img src="docs/screenshots/tools.png" width="240" alt="Ferramentas e serviços / Tools and services">
+  <img src="docs/screenshots/docker.png" width="240" alt="Docker">
+</p>
 
 ---
+
+## Português
 
 O Clei Server junta num app só o que normalmente exige várias ferramentas: terminal SSH, gerenciador de arquivos,
 Docker, serviços do sistema, alertas e as páginas web do seu servidor. O celular entra na sua **tailnet** com uma rede
 Tailscale própria embutida no app (tsnet), então **não precisa do app do Tailscale** nem de VPN ligada no aparelho, e
 nada fica exposto na internet.
 
-## Recursos
+### Recursos
 
 - **Painel**: CPU, memória, temperatura, discos, rede e containers do servidor, com vários servidores.
 - **Terminal SSH** no estilo Termius: abas, sessões persistentes com tmux, reconexão automática, temas, fontes,
@@ -29,21 +41,30 @@ nada fica exposto na internet.
 - **Serviços web** (Portainer, Jellyfin…) abertos dentro do app, com ícones da biblioteca
   [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) e descoberta automática pelos containers.
 - **Segurança**: bloqueio por biometria, senhas e chaves cifradas no cofre do Android (Keystore), geração de chave SSH.
-- **Atualização pelo próprio app**: o app confere o servidor, baixa a versão nova, valida o sha256 e a assinatura e instala.
+- **Atualização pelo próprio app**: pelas releases do GitHub, por uma pasta do seu servidor ou pelos dois. O app
+  baixa a versão nova, confere o sha256 e a assinatura e instala.
+- **Idiomas**: português e inglês, seguindo o idioma do celular (ou escolhido nas Configurações).
 
-## Como funciona
+### Instalar
+
+Baixe o `clei-server-x.xx.xx.apk` da [última release](https://github.com/Clei-95/clei-server-mobile/releases/latest)
+e instale no Android (8.0 ou mais novo). Na primeira abertura, faça login no Tailscale ou use uma auth key e escolha a
+máquina da tailnet que quer gerenciar. Depois disso o app se atualiza sozinho.
+
+### Como funciona
 
 ```
 app/      App Flutter (Android)
 core/     Núcleo em Go (tsnet + SSH/SFTP + proxy web), compilado com gomobile como .aar
 scripts/  build-core.ps1 (compila o núcleo) e release.ps1 (compila, assina e publica)
 design/   Logo e estudos visuais
+docs/     Prints do app
 ```
 
 O Flutter conversa com o núcleo Go por um `MethodChannel` (Kotlin em `app/android/.../CoreBridge.kt`). Toda conexão
 (SSH, SFTP, HTTP dos serviços web, alertas) sai pela tailnet do próprio app.
 
-## Compilar
+### Compilar
 
 Requisitos: Flutter (canal stable), Android SDK/NDK, Go e [gomobile](https://pkg.go.dev/golang.org/x/mobile/cmd/gomobile).
 
@@ -56,10 +77,89 @@ cd app
 flutter build apk --release --target-platform android-arm64
 ```
 
-O `release.ps1` assina o APK com uma chave própria guardada **fora do projeto** (`%USERPROFILE%\.clei-signing`) e
-publica o APK e um `latest.json` numa pasta do servidor, de onde o app se atualiza sozinho. Adapte o alias SSH e a
-pasta ao seu ambiente.
+O `release.ps1` assina o APK com uma chave própria guardada **fora do projeto** (`%USERPROFILE%\.clei-signing`),
+publica o APK e um `latest.json` numa pasta do servidor e cria a release no GitHub. Adapte o alias SSH e a pasta ao
+seu ambiente (ou use `-NoUpload` / `-NoGitHub`).
 
-## Licença
+### Traduções
 
-[GPL-3.0](LICENSE). As fontes em `app/assets/fonts` têm as próprias licenças (em `app/assets/fonts/licenses`).
+Os textos ficam em português no próprio código, dentro de `tr('...')`, e servem de chave. As traduções ficam em
+`app/assets/i18n/<idioma>.json` (`{"texto em português": "tradução"}`); o que não estiver traduzido aparece em
+português. Para um idioma novo, crie o JSON (copie o `en.json`) e adicione o idioma em `I18n.languages`
+(`app/lib/i18n.dart`).
+
+---
+
+## English
+
+Clei Server puts in a single app what usually takes several tools: SSH terminal, file manager, Docker, system
+services, alerts and your server's web pages. The phone joins your **tailnet** through its own Tailscale node embedded
+in the app (tsnet), so you **don't need the Tailscale app** or a VPN running on the device, and nothing is exposed to
+the internet.
+
+### Features
+
+- **Dashboard**: the server's CPU, memory, temperature, disks, network and containers, with multiple servers.
+- **Termius-style SSH terminal**: tabs, persistent tmux sessions, automatic reconnection, themes, fonts, configurable
+  extra keys, snippets with variables, search and clickable links.
+- **Files (SFTP)**: tabbed explorer, a phone tab, copy/paste between both, text editor, archives, thumbnails, search
+  and a transfer queue with progress.
+- **Docker**: containers grouped by stack, start/stop/restart, live logs, stats and a terminal inside the container.
+- **System**: systemd services and **system logs** (journalctl) with filters, search and live mode.
+- **Disks**: what takes space folder by folder, Docker cleanup and **SMART health** (temperature, bad sectors, SSD
+  lifespan).
+- **SSH tunnels** to reach server ports from the phone.
+- **Phone alerts** (full disk, memory, stopped container, server down) through an ntfy instance on the server itself.
+- **Web services** (Portainer, Jellyfin…) opened inside the app, with icons from
+  [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) and automatic discovery from containers.
+- **Security**: biometric lock, passwords and keys encrypted in the Android Keystore, SSH key generation.
+- **In-app updates**: from GitHub releases, from a folder on your server, or both. The app downloads the new version,
+  checks its sha256 and signature, and installs it.
+- **Languages**: Portuguese and English, following the phone's language (or chosen in Settings).
+
+### Install
+
+Download `clei-server-x.xx.xx.apk` from the [latest release](https://github.com/Clei-95/clei-server-mobile/releases/latest)
+and install it on Android (8.0 or newer). On first launch, log in to Tailscale or use an auth key, then pick the
+tailnet machine you want to manage. From then on the app updates itself.
+
+### How it works
+
+```
+app/      Flutter app (Android)
+core/     Go core (tsnet + SSH/SFTP + web proxy), built with gomobile as an .aar
+scripts/  build-core.ps1 (builds the core) and release.ps1 (builds, signs and publishes)
+design/   Logo and visual studies
+docs/     App screenshots
+```
+
+Flutter talks to the Go core through a `MethodChannel` (Kotlin in `app/android/.../CoreBridge.kt`). Every connection
+(SSH, SFTP, web services' HTTP, alerts) goes through the app's own tailnet node.
+
+### Build
+
+Requirements: Flutter (stable channel), Android SDK/NDK, Go and [gomobile](https://pkg.go.dev/golang.org/x/mobile/cmd/gomobile).
+
+```powershell
+# 1. Go core -> app/android/app/libs/core.aar
+.\scripts\build-core.ps1
+
+# 2. App
+cd app
+flutter build apk --release --target-platform android-arm64
+```
+
+`release.ps1` signs the APK with a dedicated key kept **outside the project** (`%USERPROFILE%\.clei-signing`),
+publishes the APK and a `latest.json` to a folder on the server, and creates the GitHub release. Adapt the SSH alias
+and folder to your setup (or use `-NoUpload` / `-NoGitHub`).
+
+### Translations
+
+UI text is written in Portuguese in the code, inside `tr('...')`, and that text is the key. Translations live in
+`app/assets/i18n/<language>.json` (`{"Portuguese text": "translation"}`); anything untranslated shows in Portuguese.
+To add a language, create the JSON (copy `en.json`) and add the language to `I18n.languages` (`app/lib/i18n.dart`).
+
+## Licença / License
+
+[GPL-3.0](LICENSE). As fontes em `app/assets/fonts` têm as próprias licenças / the fonts in `app/assets/fonts` have
+their own licenses (`app/assets/fonts/licenses`).

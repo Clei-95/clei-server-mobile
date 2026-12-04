@@ -10,6 +10,7 @@ import '../widgets/clei_logo.dart';
 import 'dashboard.dart';
 import 'diagnostics_screen.dart';
 import 'settings_screen.dart';
+import '../i18n.dart';
 
 /// Conecta à tailnet e mostra o painel quando estiver conectado.
 class HomeScreen extends StatefulWidget {
@@ -69,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
         controlUrl: _settings.controlUrl,
       );
     } catch (e) {
-      _snack('Erro ao iniciar: $e');
+      _snack(tr('Erro ao iniciar: {0}', [e]));
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -95,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _StatusPill(_status),
           IconButton(
             icon: const Icon(Icons.tune_rounded),
-            tooltip: 'Configurações',
+            tooltip: tr('Configurações'),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),
         ],
@@ -116,15 +117,15 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 24),
         Icon(Icons.report_rounded, size: 56, color: CleiColors.warn),
         const SizedBox(height: 16),
-        const Text('O app fechou sozinho na última vez',
+        Text(tr('O app fechou sozinho na última vez'),
             textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
-        Text('A conexão automática foi pausada. Veja o diagnóstico e me mande o texto.',
+        Text(tr('A conexão automática foi pausada. Veja o diagnóstico e me mande o texto.'),
             textAlign: TextAlign.center, style: TextStyle(color: CleiColors.muted)),
         const SizedBox(height: 24),
         FilledButton.icon(
           icon: const Icon(Icons.bug_report_rounded),
-          label: const Text('Ver diagnóstico'),
+          label: Text(tr('Ver diagnóstico')),
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DiagnosticsScreen())),
         ),
         const SizedBox(height: 12),
@@ -134,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
             setState(() => _crashed = false);
             _connect();
           },
-          child: const Text('Limpar e conectar mesmo assim'),
+          child: Text(tr('Limpar e conectar mesmo assim')),
         ),
       ]);
     }
@@ -154,13 +155,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 20),
         Text(
-          needsLogin ? 'Autorize este aparelho na sua tailnet' : 'Conectando à tailnet…',
+          needsLogin ? tr('Autorize este aparelho na sua tailnet') : tr('Conectando à tailnet…'),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Text(
-          'Estado: ${_status.state}',
+          tr('Estado: {0}', [_status.state]),
           textAlign: TextAlign.center,
           style: TextStyle(color: CleiColors.muted),
         ),
@@ -172,7 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_status.authUrl != null) ...[
           FilledButton.icon(
             icon: const Icon(Icons.open_in_new_rounded),
-            label: const Text('Fazer login no Tailscale'),
+            label: Text(tr('Fazer login no Tailscale')),
             onPressed: () => launchUrl(Uri.parse(_status.authUrl!), mode: LaunchMode.externalApplication),
           ),
           const SizedBox(height: 28),
@@ -183,10 +184,10 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Ou use uma auth key', style: TextStyle(fontWeight: FontWeight.w600)),
+                Text(tr('Ou use uma auth key'), style: TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 Text(
-                  'Gere em Admin Console → Settings → Keys. Prefira uma key de uso único e com tag.',
+                  tr('Gere em Admin Console → Settings → Keys. Prefira uma key de uso único e com tag.'),
                   style: TextStyle(color: CleiColors.muted, fontSize: 13),
                 ),
                 const SizedBox(height: 12),
@@ -198,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _starting ? null : _reconnectWithKey,
-                  child: const Text('Conectar com a key'),
+                  child: Text(tr('Conectar com a key')),
                 ),
               ],
             ),
@@ -218,7 +219,7 @@ class _StatusPill extends StatelessWidget {
     final color = s.running
         ? CleiColors.ok
         : (s.state == 'NeedsLogin' ? CleiColors.warn : (s.state == 'Error' ? CleiColors.bad : CleiColors.muted));
-    final label = s.running ? 'Online' : s.state;
+    final label = s.running ? tr('Online') : s.state;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 12),
       padding: const EdgeInsets.symmetric(horizontal: 10),

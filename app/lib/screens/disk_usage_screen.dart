@@ -10,6 +10,7 @@ import '../widgets/clei_header.dart';
 import 'files/explorer_screen.dart';
 import 'files/fs.dart';
 import 'system_services_screen.dart' show Sudo;
+import '../i18n.dart';
 
 class _Mount {
   final String dev, path;
@@ -80,17 +81,17 @@ class _DiskUsageScreenState extends State<DiskUsageScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('Limpar $label?'),
+        title: Text(tr('Limpar {0}?', [label])),
         content: Text([
-          'Libera cerca de ${fmtSize(bytes)}.',
+          tr('Libera cerca de {0}.', [fmtSize(bytes)]),
           ?extra,
         ].join('\n\n')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
           FilledButton(
             style: kind == 'volumes' ? FilledButton.styleFrom(backgroundColor: CleiColors.bad) : null,
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Limpar'),
+            child: Text(tr('Limpar')),
           ),
         ],
       ),
@@ -99,7 +100,7 @@ class _DiskUsageScreenState extends State<DiskUsageScreen> {
     setState(() => _busy = true);
     try {
       final freed = await Docker(widget.server).prune(kind);
-      _snack('${fmtSize(freed)} liberados');
+      _snack(tr('{0} liberados', [fmtSize(freed)]));
     } catch (e) {
       _snack(friendlyError(e));
     }
@@ -138,7 +139,7 @@ class _DiskUsageScreenState extends State<DiskUsageScreen> {
                     backgroundColor: CleiColors.surfaceHigh,
                   ),
                   const SizedBox(height: 6),
-                  Text('${fmtSize(m.avail)} livres de ${fmtSize(m.size)} · ${m.dev}',
+                  Text(tr('{0} livres de {1} · {2}', [fmtSize(m.avail), fmtSize(m.size), m.dev]),
                       style: TextStyle(fontSize: 12, color: CleiColors.muted)),
                 ]),
               ),
@@ -153,10 +154,10 @@ class _DiskUsageScreenState extends State<DiskUsageScreen> {
         title: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: CleiColors.text)),
         subtitle: Text('${fmtSize(used)} · $detail', style: TextStyle(fontSize: 12, color: CleiColors.muted)),
         trailing: free <= 0
-            ? Text('nada a limpar', style: TextStyle(fontSize: 12, color: CleiColors.muted))
+            ? Text(tr('nada a limpar'), style: TextStyle(fontSize: 12, color: CleiColors.muted))
             : FilledButton.tonal(
                 onPressed: _busy ? null : () => _prune(kind, label.toLowerCase(), free, extra: extra),
-                child: Text('Limpar ${fmtSize(free)}'),
+                child: Text(tr('Limpar {0}', [fmtSize(free)])),
               ),
       );
 
@@ -166,7 +167,7 @@ class _DiskUsageScreenState extends State<DiskUsageScreen> {
       return Card(
         child: ListTile(
           leading: Icon(Icons.view_in_ar_rounded, color: CleiColors.muted),
-          title: const Text('Docker'),
+          title: Text(tr('Docker')),
           subtitle: Text(_dockerError!, style: TextStyle(fontSize: 12, color: CleiColors.muted)),
         ),
       );
@@ -178,21 +179,20 @@ class _DiskUsageScreenState extends State<DiskUsageScreen> {
         child: Column(children: [
           ListTile(
             leading: Icon(Icons.view_in_ar_rounded, color: CleiColors.warn),
-            title: Text('Docker usa ${fmtSize(d.total)}',
+            title: Text(tr('Docker usa {0}', [fmtSize(d.total)]),
                 style: TextStyle(fontWeight: FontWeight.w700, color: CleiColors.text)),
-            subtitle: Text(d.free > 0 ? 'Dá para liberar até ${fmtSize(d.free)}' : 'Nada sobrando',
+            subtitle: Text(d.free > 0 ? tr('Dá para liberar até {0}', [fmtSize(d.free)]) : tr('Nada sobrando'),
                 style: TextStyle(fontSize: 12, color: d.free > 0 ? CleiColors.ok : CleiColors.muted)),
           ),
           const Divider(height: 1),
-          _dockerRow('images', 'Imagens', '${d.unusedImages} sem uso', d.images, d.imagesFree,
-              extra: 'Remove as imagens que nenhum container usa. Elas são baixadas de novo se precisar.'),
-          _dockerRow('build', 'Cache de build', 'reconstruído quando precisar', d.build, d.buildFree),
-          _dockerRow('containers', 'Containers parados', '${d.stoppedContainers} parado(s)', d.containers,
+          _dockerRow('images', tr('Imagens'), tr('{0} sem uso', [d.unusedImages]), d.images, d.imagesFree,
+              extra: tr('Remove as imagens que nenhum container usa. Elas são baixadas de novo se precisar.')),
+          _dockerRow('build', tr('Cache de build'), tr('reconstruído quando precisar'), d.build, d.buildFree),
+          _dockerRow('containers', tr('Containers parados'), tr('{0} parado(s)', [d.stoppedContainers]), d.containers,
               d.containersFree,
-              extra: 'Remove os containers parados (não os que estão rodando).'),
-          _dockerRow('volumes', 'Volumes sem uso', '${d.unusedVolumes} sem container', d.volumes, d.volumesFree,
-              extra: 'ATENÇÃO: apaga os DADOS destes volumes, sem volta:\n${d.unusedVolumeNames.take(12).join('\n')}'
-                  '${d.unusedVolumeNames.length > 12 ? '\n…' : ''}'),
+              extra: tr('Remove os containers parados (não os que estão rodando).')),
+          _dockerRow('volumes', tr('Volumes sem uso'), tr('{0} sem container', [d.unusedVolumes]), d.volumes, d.volumesFree,
+              extra: tr('ATENÇÃO: apaga os DADOS destes volumes, sem volta:\n{0}{1}', [d.unusedVolumeNames.take(12).join('\n'), d.unusedVolumeNames.length > 12 ? '\n…' : ''])),
         ]),
       ),
     );
@@ -203,11 +203,11 @@ class _DiskUsageScreenState extends State<DiskUsageScreen> {
     return Scaffold(
       appBar: CleiHeader(
         icon: Icons.pie_chart_rounded,
-        title: 'Espaço em disco',
+        title: tr('Espaço em disco'),
         subtitle: widget.server.name,
         onClose: () => Navigator.pop(context),
         progress: _busy ? 0 : null,
-        actions: [IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: 'Atualizar', onPressed: _busy ? null : _load)],
+        actions: [IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: tr('Atualizar'), onPressed: _busy ? null : _load)],
       ),
       body: _error != null
           ? Center(child: Text(_error!, style: TextStyle(color: CleiColors.bad)))
@@ -216,14 +216,14 @@ class _DiskUsageScreenState extends State<DiskUsageScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 32), children: [
-                    _title('Partições'),
+                    _title(tr('Partições')),
                     for (final m in _mounts!) _mountCard(m),
                     const SizedBox(height: 16),
-                    _title('Docker'),
+                    _title(tr('Docker')),
                     _dockerCard(),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
-                      child: Text('Toque numa partição para ver o que ocupa mais espaço, pasta por pasta.',
+                      child: Text(tr('Toque numa partição para ver o que ocupa mais espaço, pasta por pasta.'),
                           style: TextStyle(fontSize: 12, color: CleiColors.muted)),
                     ),
                   ]),
@@ -338,14 +338,14 @@ class _FolderUsageScreenState extends State<FolderUsageScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('Apagar ${e.dir ? 'a pasta' : 'o arquivo'}?'),
-        content: Text('$path\n\n${fmtSize(e.size)} serão liberados. Isso não tem volta.'),
+        title: Text(tr('Apagar {0}?', [e.dir ? tr('a pasta') : tr('o arquivo')])),
+        content: Text(tr('{0}\n\n{1} serão liberados. Isso não tem volta.', [path, fmtSize(e.size)])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: CleiColors.bad),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Apagar'),
+            child: Text(tr('Apagar')),
           ),
         ],
       ),
@@ -360,7 +360,7 @@ class _FolderUsageScreenState extends State<FolderUsageScreen> {
         if (_sudo || !'$err'.contains('Permission denied') || !mounted) rethrow;
         await Sudo.run(context, widget.server, cmd);
       }
-      _snack('Apagado: ${e.name}');
+      _snack(tr('Apagado: {0}', [e.name]));
     } catch (err) {
       _snack(friendlyError(err));
     }
@@ -379,7 +379,7 @@ class _FolderUsageScreenState extends State<FolderUsageScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.folder_open_rounded),
-              title: const Text('Abrir no explorador'),
+              title: Text(tr('Abrir no explorador')),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.push(
@@ -391,7 +391,7 @@ class _FolderUsageScreenState extends State<FolderUsageScreen> {
             ),
             ListTile(
               leading: Icon(Icons.delete_outline_rounded, color: CleiColors.bad),
-              title: Text('Apagar', style: TextStyle(color: CleiColors.bad)),
+              title: Text(tr('Apagar'), style: TextStyle(color: CleiColors.bad)),
               onTap: () {
                 Navigator.pop(ctx);
                 _delete(e);
@@ -413,7 +413,7 @@ class _FolderUsageScreenState extends State<FolderUsageScreen> {
         onClose: () => Navigator.popUntil(context, (r) => r.settings.name != _route),
         leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.pop(context)),
         progress: _busy ? 0 : null,
-        actions: [IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: 'Atualizar', onPressed: _busy ? null : _load)],
+        actions: [IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: tr('Atualizar'), onPressed: _busy ? null : _load)],
       ),
       body: _error != null
           ? Center(
@@ -425,7 +425,7 @@ class _FolderUsageScreenState extends State<FolderUsageScreen> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const CircularProgressIndicator(),
                     const SizedBox(height: 14),
-                    Text('Calculando… pastas grandes podem levar um tempo', style: TextStyle(color: CleiColors.muted)),
+                    Text(tr('Calculando… pastas grandes podem levar um tempo'), style: TextStyle(color: CleiColors.muted)),
                   ]),
                 )
               : ListView(padding: const EdgeInsets.fromLTRB(8, 8, 8, 32), children: [
@@ -434,8 +434,8 @@ class _FolderUsageScreenState extends State<FolderUsageScreen> {
                       color: CleiColors.warn.withValues(alpha: 0.12),
                       child: ListTile(
                         leading: Icon(Icons.lock_outline_rounded, color: CleiColors.warn),
-                        title: Text('$_denied item(ns) sem permissão de leitura'),
-                        subtitle: const Text('Os tamanhos podem estar menores do que o real', style: TextStyle(fontSize: 12)),
+                        title: Text(tr('{0} item(ns) sem permissão de leitura', [_denied])),
+                        subtitle: Text(tr('Os tamanhos podem estar menores do que o real'), style: TextStyle(fontSize: 12)),
                         trailing: TextButton(
                           onPressed: _busy
                               ? null
@@ -443,14 +443,14 @@ class _FolderUsageScreenState extends State<FolderUsageScreen> {
                                   setState(() => _sudo = true);
                                   _load();
                                 },
-                          child: const Text('Usar sudo'),
+                          child: Text(tr('Usar sudo')),
                         ),
                       ),
                     ),
                   if (list.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(32),
-                      child: Text('Pasta vazia', textAlign: TextAlign.center, style: TextStyle(color: CleiColors.muted)),
+                      child: Text(tr('Pasta vazia'), textAlign: TextAlign.center, style: TextStyle(color: CleiColors.muted)),
                     ),
                   for (final e in list)
                     InkWell(

@@ -7,6 +7,7 @@ import '../core/server_stats.dart';
 import '../core/settings.dart';
 import '../screens/files/fs.dart';
 import '../theme.dart';
+import '../i18n.dart';
 
 /// Cartão com CPU, memória, temperatura, discos, rede e Docker do servidor.
 /// Atualiza a cada 5 s enquanto o painel está visível e o app em primeiro plano.
@@ -96,11 +97,11 @@ class _HardwareCardState extends State<HardwareCard> {
             const SizedBox(width: 14),
             Expanded(
               child: Text(
-                _error == null ? 'Lendo o hardware do servidor…' : 'Não foi possível ler o hardware:\n$_error',
+                _error == null ? tr('Lendo o hardware do servidor…') : tr('Não foi possível ler o hardware:\n{0}', [_error]),
                 style: TextStyle(color: _error == null ? CleiColors.muted : CleiColors.bad, fontSize: 13),
               ),
             ),
-            if (_error != null) TextButton(onPressed: () => _poll(force: true), child: const Text('Tentar')),
+            if (_error != null) TextButton(onPressed: () => _poll(force: true), child: Text(tr('Tentar'))),
           ]),
         ),
       );
@@ -116,7 +117,7 @@ class _HardwareCardState extends State<HardwareCard> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '${s.model.isEmpty ? 'CPU' : s.model} · ${s.cores} núcleos',
+                tr('{0} · {1} núcleos', [s.model.isEmpty ? 'CPU' : s.model, s.cores]),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: CleiColors.muted),
@@ -131,19 +132,19 @@ class _HardwareCardState extends State<HardwareCard> {
               color: _level(s.cpu),
               label: 'CPU',
               text: '${(s.cpu * 100).round()}%',
-              sub: s.load.isEmpty ? null : 'carga ${s.load.first.toStringAsFixed(2).replaceAll('.', ',')}',
+              sub: s.load.isEmpty ? null : tr('carga {0}', [fmtDecimal(s.load.first, 2)]),
             ),
             _Gauge(
               value: s.memRatio,
               color: _level(s.memRatio),
-              label: 'Memória',
+              label: tr('Memória'),
               text: '${(s.memRatio * 100).round()}%',
-              sub: '${fmtSize(s.memUsed)} de ${fmtSize(s.memTotal)}',
+              sub: tr('{0} de {1}', [fmtSize(s.memUsed), fmtSize(s.memTotal)]),
             ),
             _Gauge(
               value: tempRatio,
               color: temp == null ? CleiColors.muted : (temp >= 85 ? CleiColors.bad : (temp >= 70 ? CleiColors.warn : CleiColors.ok)),
-              label: 'Temperatura',
+              label: tr('Temperatura'),
               text: temp == null ? '—' : '${temp.round()}°',
               sub: 'CPU',
             ),
@@ -155,11 +156,11 @@ class _HardwareCardState extends State<HardwareCard> {
           ],
           const SizedBox(height: 2),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            _Chip(Icons.schedule_rounded, 'Ligado há ${_uptime(s.uptime)}'),
+            _Chip(Icons.schedule_rounded, tr('Ligado há {0}', [_uptime(s.uptime)])),
             _Chip(Icons.swap_vert_rounded, '↓ ${_rate(s.rxRate)}  ↑ ${_rate(s.txRate)}'),
             if (s.dockerRunning != null)
               _Chip(Icons.view_in_ar_rounded, '${s.dockerRunning}/${s.dockerTotal} containers'),
-            if (s.swapTotal > 0) _Chip(Icons.sd_storage_outlined, 'Swap ${fmtSize(s.swapUsed)}'),
+            if (s.swapTotal > 0) _Chip(Icons.sd_storage_outlined, tr('Swap {0}', [fmtSize(s.swapUsed)])),
           ]),
         ]),
       ),
@@ -229,7 +230,7 @@ class _DiskBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: CleiColors.text)),
         ),
-        Text('${fmtSize(disk.total - disk.used)} livres de ${fmtSize(disk.total)}',
+        Text(tr('{0} livres de {1}', [fmtSize(disk.total - disk.used), fmtSize(disk.total)]),
             style: TextStyle(fontSize: 11.5, color: CleiColors.muted)),
       ]),
       const SizedBox(height: 5),

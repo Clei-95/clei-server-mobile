@@ -10,6 +10,7 @@ import '../core/service_icons.dart';
 import '../core/settings.dart';
 import '../theme.dart';
 import '../widgets/clei_header.dart';
+import '../i18n.dart';
 
 /// Escolhe o ícone de um serviço. Devolve o valor para [WebService.icon].
 class IconPickerScreen extends StatefulWidget {
@@ -53,7 +54,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
         _query.text = _lib.suggest(widget.name, port: port) ?? widget.name.trim().toLowerCase();
       }
     } catch (e) {
-      _error = 'Não foi possível baixar a lista de ícones (${friendlyError(e)}).';
+      _error = tr('Não foi possível baixar a lista de ícones ({0}).', [friendlyError(e)]);
     } finally {
       if (mounted) setState(() => _loadingIndex = false);
     }
@@ -65,7 +66,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
     if (!mounted) return;
     setState(() => _downloading = null);
     if (f == null) {
-      _snack('Não foi possível baixar o ícone "$n".');
+      _snack(tr('Não foi possível baixar o ícone "{0}".', [n]));
       return;
     }
     Navigator.pop(context, 'app:$n');
@@ -83,7 +84,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
     });
     try {
       final b = await _lib.favicon(widget.server!, widget.url);
-      if (b == null) _siteError = 'O site não oferece um ícone em PNG/ICO.';
+      if (b == null) _siteError = tr('O site não oferece um ícone em PNG/ICO.');
       _site = b;
     } catch (e) {
       _siteError = friendlyError(e);
@@ -103,13 +104,13 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
     if (path == null) return;
     final b = await File(path).readAsBytes();
     if (b.length > 4 << 20) {
-      _snack('Imagem grande demais (máx. 4 MB).');
+      _snack(tr('Imagem grande demais (máx. 4 MB).'));
       return;
     }
     try {
       (await ui.instantiateImageCodec(b)).dispose();
     } catch (_) {
-      _snack('Formato de imagem não suportado.');
+      _snack(tr('Formato de imagem não suportado.'));
       return;
     }
     await _useBytes(b);
@@ -146,7 +147,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: CleiColors.bad)),
             const SizedBox(height: 12),
-            FilledButton.tonal(onPressed: _loadIndex, child: const Text('Tentar de novo')),
+            FilledButton.tonal(onPressed: _loadIndex, child: Text(tr('Tentar de novo'))),
           ]),
         ),
       );
@@ -161,7 +162,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
           autofocus: false,
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search_rounded),
-            hintText: 'Buscar (ex.: jellyfin, portainer)',
+            hintText: tr('Buscar (ex.: jellyfin, portainer)'),
             suffixIcon: _query.text.isEmpty
                 ? null
                 : IconButton(
@@ -177,7 +178,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
         child: Row(children: [
           Expanded(
             child: Text(
-              res.isEmpty ? 'Nada encontrado' : '${res.length} ícones · Dashboard Icons',
+              res.isEmpty ? tr('Nada encontrado') : tr('{0} ícones · Dashboard Icons', [res.length]),
               style: TextStyle(fontSize: 12, color: CleiColors.muted),
             ),
           ),
@@ -217,11 +218,10 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
 
   Widget _fromSite() {
     if (widget.server == null) {
-      return _message(Icons.save_outlined, 'Salve o servidor primeiro: o ícone do site é buscado através dele.');
+      return _message(Icons.save_outlined, tr('Salve o servidor primeiro: o ícone do site é buscado através dele.'));
     }
     return ListView(padding: const EdgeInsets.all(24), children: [
-      Text('Busca o ícone que o próprio site usa (bom para apps seus, como clei-flow). '
-          'A busca é feita pelo servidor, então nada sai da sua rede.',
+      Text(tr('Busca o ícone que o próprio site usa (bom para apps seus, como clei-flow). A busca é feita pelo servidor, então nada sai da sua rede.'),
           style: TextStyle(color: CleiColors.muted)),
       const SizedBox(height: 8),
       Text(widget.url, style: TextStyle(fontSize: 12, color: CleiColors.text)),
@@ -245,13 +245,13 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
           icon: _siteBusy
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.travel_explore_rounded),
-          label: Text(_site == null ? 'Buscar ícone do site' : 'Buscar de novo'),
+          label: Text(_site == null ? tr('Buscar ícone do site') : tr('Buscar de novo')),
         ),
         if (_site != null)
           FilledButton.icon(
             onPressed: () => _useBytes(_site!),
             icon: const Icon(Icons.check_rounded),
-            label: const Text('Usar este'),
+            label: Text(tr('Usar este')),
           ),
       ]),
     ]);
@@ -268,7 +268,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
         ),
       );
 
-  Widget _galleryTab() => _message(Icons.photo_library_outlined, 'Use uma imagem do celular (PNG, JPG, WEBP).');
+  Widget _galleryTab() => _message(Icons.photo_library_outlined, tr('Use uma imagem do celular (PNG, JPG, WEBP).'));
 
   Widget _simple() => GridView.count(
         padding: const EdgeInsets.all(16),
@@ -295,20 +295,20 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
           appBar: CleiHeader(
             icon: Icons.image_search_rounded,
             iconWidget: ServiceIcon(widget.current, size: 26),
-            title: 'Ícone',
+            title: tr('Ícone'),
             subtitle: widget.name.isEmpty ? null : widget.name,
             onClose: () => Navigator.pop(context),
             actions: [
               IconButton(
-                tooltip: 'Atualizar lista',
+                tooltip: tr('Atualizar lista'),
                 icon: const Icon(Icons.refresh_rounded),
                 onPressed: _loadingIndex ? null : () => _loadIndex(refresh: true),
               ),
             ],
-            strip: const TabBar(
+            strip: TabBar(
               isScrollable: false,
               labelPadding: EdgeInsets.zero,
-              tabs: [Tab(text: 'Apps'), Tab(text: 'Do site'), Tab(text: 'Galeria'), Tab(text: 'Simples')],
+              tabs: [Tab(text: tr('Apps')), Tab(text: tr('Do site')), Tab(text: tr('Galeria')), Tab(text: tr('Simples'))],
             ),
             stripHeight: 46,
           ),
@@ -325,7 +325,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
                   child: FilledButton.icon(
                     onPressed: _gallery,
                     icon: const Icon(Icons.photo_library_rounded),
-                    label: const Text('Escolher imagem'),
+                    label: Text(tr('Escolher imagem')),
                   ),
                 ),
               ),

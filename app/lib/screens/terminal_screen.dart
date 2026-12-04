@@ -17,6 +17,7 @@ import '../theme.dart';
 import '../widgets/clei_header.dart';
 import 'files/explorer_screen.dart';
 import 'web_screen.dart';
+import '../i18n.dart';
 
 /// Fontes do terminal (família registrada no pubspec, ou 'monospace' do Android).
 const terminalFonts = <String, String>{
@@ -193,12 +194,12 @@ class _TerminalScreenState extends State<TerminalScreen> {
     final s = _current;
     final sel = s?.controller.selection;
     if (s == null || sel == null) {
-      _snack('Segure o dedo sobre o texto para selecionar.');
+      _snack(tr('Segure o dedo sobre o texto para selecionar.'));
       return;
     }
     Clipboard.setData(ClipboardData(text: s.terminal.buffer.getText(sel)));
     s.controller.clearSelection();
-    _snack('Copiado');
+    _snack(tr('Copiado'));
   }
 
   void _selectAll() {
@@ -306,17 +307,17 @@ class _TerminalScreenState extends State<TerminalScreen> {
           ),
           ListTile(
             leading: const Icon(Icons.web_rounded),
-            title: const Text('Abrir no app (pela tailnet)'),
+            title: Text(tr('Abrir no app (pela tailnet)')),
             onTap: () => Navigator.pop(ctx, 'app'),
           ),
           ListTile(
             leading: const Icon(Icons.open_in_browser_rounded),
-            title: const Text('Abrir no navegador'),
+            title: Text(tr('Abrir no navegador')),
             onTap: () => Navigator.pop(ctx, 'browser'),
           ),
           ListTile(
             leading: const Icon(Icons.copy_rounded),
-            title: const Text('Copiar link'),
+            title: Text(tr('Copiar link')),
             onTap: () => Navigator.pop(ctx, 'copy'),
           ),
         ]),
@@ -336,7 +337,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
         launchUrl(u, mode: LaunchMode.externalApplication);
       case 'copy':
         Clipboard.setData(ClipboardData(text: url));
-        _snack('Link copiado');
+        _snack(tr('Link copiado'));
     }
   }
 
@@ -411,7 +412,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                lines.isEmpty ? 'Nada encontrado para "$q"' : '${lines.length} linha(s) com "$q" · toque para copiar',
+                lines.isEmpty ? tr('Nada encontrado para "{0}"', [q]) : tr('{0} linha(s) com "{1}" · toque para copiar', [lines.length, q]),
                 style: TextStyle(color: CleiColors.muted, fontSize: 12),
               ),
             ),
@@ -428,7 +429,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: l.trim()));
                       Navigator.pop(ctx);
-                      _snack('Linha copiada');
+                      _snack(tr('Linha copiada'));
                     },
                   );
                 },
@@ -483,7 +484,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Preencher'),
+        title: Text(tr('Preencher')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(cmd, style: TextStyle(fontFamily: monoFont, fontSize: 12, color: CleiColors.muted)),
           const SizedBox(height: 10),
@@ -499,8 +500,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
             ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Executar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Executar'))),
         ],
       ),
     );
@@ -531,7 +532,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                     _settings.terminalFont == e.key ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                     color: CleiColors.accent,
                   ),
-                  title: Text(e.value),
+                  title: Text(tr(e.value)),
                   subtitle: Text('ls -la │ ─┼─ ✓ { } 0O 1lI',
                       style: TextStyle(fontFamily: e.key, fontSize: 14, color: CleiColors.text)),
                   onTap: () {
@@ -543,7 +544,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                 child: Row(children: [
-                  const Text('Tamanho'),
+                  Text(tr('Tamanho')),
                   Expanded(
                     child: Slider(
                       min: 7,
@@ -581,7 +582,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
     if (s == null) return;
     final dir = await _mgr.currentDir(s);
     if (!mounted) return;
-    if (dir == null) _snack('Pasta atual só é conhecida com tmux; abrindo a última pasta.');
+    if (dir == null) _snack(tr('Pasta atual só é conhecida com tmux; abrindo a última pasta.'));
     await _core.setVolumeKeys(false);
     if (!mounted) return;
     await Navigator.push(
@@ -627,10 +628,10 @@ class _TerminalScreenState extends State<TerminalScreen> {
         actions: [
           IconButton(
             icon: Icon(_searching ? Icons.search_off_rounded : Icons.search_rounded),
-            tooltip: 'Buscar no terminal',
+            tooltip: tr('Buscar no terminal'),
             onPressed: _toggleSearch,
           ),
-          IconButton(icon: const Icon(Icons.bolt_rounded), tooltip: 'Snippets', onPressed: _snippets),
+          IconButton(icon: const Icon(Icons.bolt_rounded), tooltip: tr('Snippets'), onPressed: _snippets),
           PopupMenuButton<String>(
             onSelected: (v) {
               switch (v) {
@@ -651,25 +652,25 @@ class _TerminalScreenState extends State<TerminalScreen> {
               }
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(
-                  value: 'paste', child: ListTile(leading: Icon(Icons.content_paste_rounded), title: Text('Colar'))),
-              const PopupMenuItem(
-                  value: 'all', child: ListTile(leading: Icon(Icons.select_all_rounded), title: Text('Selecionar tudo'))),
-              const PopupMenuItem(
+              PopupMenuItem(
+                  value: 'paste', child: ListTile(leading: Icon(Icons.content_paste_rounded), title: Text(tr('Colar')))),
+              PopupMenuItem(
+                  value: 'all', child: ListTile(leading: Icon(Icons.select_all_rounded), title: Text(tr('Selecionar tudo')))),
+              PopupMenuItem(
                   value: 'files',
-                  child: ListTile(leading: Icon(Icons.folder_open_rounded), title: Text('Arquivos desta pasta'))),
+                  child: ListTile(leading: Icon(Icons.folder_open_rounded), title: Text(tr('Arquivos desta pasta')))),
               const PopupMenuDivider(),
-              const PopupMenuItem(
-                  value: 'theme', child: ListTile(leading: Icon(Icons.palette_outlined), title: Text('Tema'))),
-              const PopupMenuItem(
+              PopupMenuItem(
+                  value: 'theme', child: ListTile(leading: Icon(Icons.palette_outlined), title: Text(tr('Tema')))),
+              PopupMenuItem(
                   value: 'font',
-                  child: ListTile(leading: Icon(Icons.font_download_outlined), title: Text('Fonte e tamanho'))),
-              const PopupMenuItem(
+                  child: ListTile(leading: Icon(Icons.font_download_outlined), title: Text(tr('Fonte e tamanho')))),
+              PopupMenuItem(
                   value: 'keys',
-                  child: ListTile(leading: Icon(Icons.keyboard_alt_outlined), title: Text('Teclas e volume'))),
+                  child: ListTile(leading: Icon(Icons.keyboard_alt_outlined), title: Text(tr('Teclas e volume')))),
               if (s != null && s.closed && !s.connecting)
-                const PopupMenuItem(
-                    value: 'reconnect', child: ListTile(leading: Icon(Icons.refresh_rounded), title: Text('Reconectar'))),
+                PopupMenuItem(
+                    value: 'reconnect', child: ListTile(leading: Icon(Icons.refresh_rounded), title: Text(tr('Reconectar')))),
             ],
           ),
         ],
@@ -683,8 +684,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                       autofocus: true,
                       style: const TextStyle(fontSize: 14),
                       textInputAction: TextInputAction.search,
-                      decoration: const InputDecoration(
-                        hintText: 'Buscar no histórico',
+                      decoration: InputDecoration(
+                        hintText: tr('Buscar no histórico'),
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
@@ -694,8 +695,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                   const SizedBox(width: 6),
                   Text(_matches.isEmpty ? '' : '${_matchIdx + 1}/${_matches.length}',
                       style: TextStyle(fontSize: 12, color: CleiColors.muted)),
-                  StripButton(Icons.keyboard_arrow_up_rounded, tooltip: 'Anterior', onPressed: () => _step(-1)),
-                  StripButton(Icons.keyboard_arrow_down_rounded, tooltip: 'Próximo', onPressed: () => _step(1)),
+                  StripButton(Icons.keyboard_arrow_up_rounded, tooltip: tr('Anterior'), onPressed: () => _step(-1)),
+                  StripButton(Icons.keyboard_arrow_down_rounded, tooltip: tr('Próximo'), onPressed: () => _step(1)),
                 ]),
               )
             : _TabsBar(
@@ -713,7 +714,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
             MaterialBanner(
               backgroundColor: CleiColors.bad.withValues(alpha: 0.12),
               content: Text(s!.error!, style: TextStyle(color: CleiColors.text)),
-              actions: [TextButton(onPressed: () => _mgr.connect(s), child: const Text('Tentar de novo'))],
+              actions: [TextButton(onPressed: () => _mgr.connect(s), child: Text(tr('Tentar de novo')))],
             ),
           Expanded(
             child: s == null
@@ -783,7 +784,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         right: 0,
                         child: IgnorePointer(
                           child: Center(
-                            child: _chip(s.lost ? 'Reconectando…' : 'Conectando…',
+                            child: _chip(s.lost ? tr('Reconectando…') : tr('Conectando…'),
                                 s.lost ? CleiColors.warn : CleiColors.accent),
                           ),
                         ),
@@ -977,9 +978,9 @@ class _SelectionLayerState extends State<_SelectionLayer> {
               color: CleiColors.surface,
               borderRadius: BorderRadius.circular(10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                _btn('Copiar', widget.onCopy),
-                _btn('Colar', widget.onPaste),
-                _btn('Tudo', widget.onSelectAll),
+                _btn(tr('Copiar'), widget.onCopy),
+                _btn(tr('Colar'), widget.onPaste),
+                _btn(tr('Tudo'), widget.onSelectAll),
               ]),
             ),
           ),
@@ -1031,7 +1032,7 @@ class _TabsBar extends StatelessWidget {
             ),
           ActionChip(
             avatar: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Nova', style: TextStyle(fontSize: 12)),
+            label: Text(tr('Nova'), style: TextStyle(fontSize: 12)),
             onPressed: onNew,
             visualDensity: VisualDensity.compact,
           ),
@@ -1093,7 +1094,7 @@ class _KeyBar extends StatelessWidget {
             ),
         IconButton(
           icon: Icon(Icons.tune_rounded, size: 20, color: CleiColors.muted),
-          tooltip: 'Personalizar teclas',
+          tooltip: tr('Personalizar teclas'),
           onPressed: onEdit,
         ),
       ]);
@@ -1163,7 +1164,7 @@ class _KeyBarEditorState extends State<_KeyBarEditor> {
             value: value,
             underline: const SizedBox(),
             items: [
-              const DropdownMenuItem(value: 'none', child: Text('Volume normal')),
+              DropdownMenuItem(value: 'none', child: Text(tr('Volume normal'))),
               for (final k in termKeys) DropdownMenuItem(value: k.id, child: Text(k.desc)),
             ],
             onChanged: (v) {
@@ -1186,7 +1187,7 @@ class _KeyBarEditorState extends State<_KeyBarEditor> {
             padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
             child: Row(children: [
               Expanded(
-                child: Text('Teclas e volume',
+                child: Text(tr('Teclas e volume'),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: CleiColors.text)),
               ),
               TextButton(
@@ -1194,17 +1195,17 @@ class _KeyBarEditorState extends State<_KeyBarEditor> {
                   _settings.keyBar = List.of(defaultKeyBar);
                   _save();
                 },
-                child: const Text('Restaurar'),
+                child: Text(tr('Restaurar')),
               ),
             ]),
           ),
           Expanded(
             child: ListView(children: [
-              _volume('Botão volume −', _settings.volumeDown, (v) => _settings.volumeDown = v),
-              _volume('Botão volume +', _settings.volumeUp, (v) => _settings.volumeUp = v),
+              _volume(tr('Botão volume −'), _settings.volumeDown, (v) => _settings.volumeDown = v),
+              _volume(tr('Botão volume +'), _settings.volumeUp, (v) => _settings.volumeUp = v),
               SwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                title: const Text('Vibrar com o bipe do terminal'),
+                title: Text(tr('Vibrar com o bipe do terminal')),
                 value: _settings.bellVibrate,
                 onChanged: (v) {
                   _settings.bellVibrate = v;
@@ -1213,7 +1214,7 @@ class _KeyBarEditorState extends State<_KeyBarEditor> {
               ),
               SwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                title: const Text('Reconectar sozinho quando a conexão cair'),
+                title: Text(tr('Reconectar sozinho quando a conexão cair')),
                 value: _settings.autoReconnect,
                 onChanged: (v) {
                   _settings.autoReconnect = v;
@@ -1222,7 +1223,7 @@ class _KeyBarEditorState extends State<_KeyBarEditor> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-                child: Text('NA BARRA (arraste para reordenar)',
+                child: Text(tr('NA BARRA (arraste para reordenar)'),
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CleiColors.muted)),
               ),
               ReorderableListView(
@@ -1255,7 +1256,7 @@ class _KeyBarEditorState extends State<_KeyBarEditor> {
               if (available.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-                  child: Text('ADICIONAR',
+                  child: Text(tr('ADICIONAR'),
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CleiColors.muted)),
                 ),
               Padding(
@@ -1317,9 +1318,9 @@ class _SnippetsSheetState extends State<_SnippetsSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Row(children: [
-                Text('Snippets', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: CleiColors.text)),
+                Text(tr('Snippets'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: CleiColors.text)),
                 const Spacer(),
-                Text('toque = executar · segurar = só colar',
+                Text(tr('toque = executar · segurar = só colar'),
                     style: TextStyle(fontSize: 11, color: CleiColors.muted)),
               ]),
             ),
@@ -1337,7 +1338,7 @@ class _SnippetsSheetState extends State<_SnippetsSheet> {
                     subtitle: sn.serverId != null || sn.variables.isNotEmpty
                         ? Text(
                             [
-                              if (sn.serverId != null) 'só ${widget.server.name}',
+                              if (sn.serverId != null) tr('só {0}', [widget.server.name]),
                               if (sn.variables.isNotEmpty) 'pergunta: ${sn.variables.join(', ')}',
                             ].join(' · '),
                             style: TextStyle(fontSize: 11, color: CleiColors.muted))
@@ -1361,7 +1362,7 @@ class _SnippetsSheetState extends State<_SnippetsSheet> {
                   child: TextField(
                     controller: _new,
                     style: const TextStyle(fontFamily: monoFont, fontSize: 13),
-                    decoration: const InputDecoration(hintText: 'Novo comando (use {nome} para perguntar)', isDense: true),
+                    decoration: InputDecoration(hintText: tr('Novo comando (use {nome} para perguntar)'), isDense: true),
                     onSubmitted: (_) => _add(),
                   ),
                 ),
@@ -1375,7 +1376,7 @@ class _SnippetsSheetState extends State<_SnippetsSheet> {
               controlAffinity: ListTileControlAffinity.leading,
               value: _onlyHere,
               onChanged: (v) => setState(() => _onlyHere = v ?? false),
-              title: Text('Só neste servidor (${widget.server.name})'),
+              title: Text(tr('Só neste servidor ({0})', [widget.server.name])),
             ),
           ]),
         ),
@@ -1433,7 +1434,7 @@ class _ThemeSheetState extends State<_ThemeSheet> {
         child: ListView(shrinkWrap: true, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-            child: Text('Tema do terminal',
+            child: Text(tr('Tema do terminal'),
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: CleiColors.text)),
           ),
           Padding(
@@ -1442,8 +1443,8 @@ class _ThemeSheetState extends State<_ThemeSheet> {
               value: true,
               groupValue: _settings.terminalTheme == 'auto',
               onChanged: (_) => _select('auto'),
-              title: const Text('Automático'),
-              subtitle: const Text('Clei claro ou escuro, acompanhando o tema do app'),
+              title: Text(tr('Automático')),
+              subtitle: Text(tr('Clei claro ou escuro, acompanhando o tema do app')),
             ),
           ),
           title('CLAROS'),

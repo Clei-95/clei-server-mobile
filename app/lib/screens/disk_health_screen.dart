@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/clei_header.dart';
 import 'files/fs.dart';
 import 'system_services_screen.dart' show Sudo;
+import '../i18n.dart';
 
 /// Um disco lido pelo smartctl -j.
 class _Disk {
@@ -155,7 +156,7 @@ true
           try {
             disks.add(_Disk.parse(jsonDecode(buf.toString()) as Map, dev, mnt ?? ''));
           } catch (e) {
-            disks.add(_Disk(dev: dev, error: 'Não foi possível ler: $e'));
+            disks.add(_Disk(dev: dev, error: tr('Não foi possível ler: {0}', [e])));
           }
           dev = null;
         } else if (dev != null) {
@@ -174,12 +175,12 @@ true
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Instalar smartmontools?'),
-        content: const Text('O app vai rodar "apt-get install smartmontools" no servidor (pede a senha do sudo). '
-            'É a ferramenta padrão do Linux para ler a saúde dos discos.'),
+        title: Text(tr('Instalar smartmontools?')),
+        content: Text(tr('O app vai rodar "apt-get install smartmontools" no servidor (pede a senha do sudo). '
+            'É a ferramenta padrão do Linux para ler a saúde dos discos.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Instalar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Instalar'))),
         ],
       ),
     );
@@ -188,7 +189,7 @@ true
     try {
       await Sudo.run(context, widget.server,
           'env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends smartmontools');
-      _snack('smartmontools instalado');
+      _snack(tr('smartmontools instalado'));
       await _load();
     } catch (e) {
       if (!'$e'.contains('cancelado')) _snack(friendlyError(e));
@@ -198,8 +199,8 @@ true
 
   static String _age(int h) {
     final d = h ~/ 24;
-    if (d >= 365) return '${(d / 365).toStringAsFixed(1).replaceAll('.', ',')} anos';
-    if (d >= 1) return '$d dias';
+    if (d >= 365) return tr('{0} anos', [fmtDecimal(d / 365)]);
+    if (d >= 1) return tr('{0} dias', [d]);
     return '$h h';
   }
 
@@ -221,10 +222,10 @@ true
 
   Widget _card(_Disk d) {
     final (label, color, icon) = switch (d.level) {
-      0 => ('Saudável', CleiColors.ok, Icons.check_circle_rounded),
-      1 => ('Atenção', CleiColors.warn, Icons.warning_amber_rounded),
-      2 => ('Falhando', CleiColors.bad, Icons.error_rounded),
-      _ => ('Sem dados', CleiColors.muted, Icons.help_outline_rounded),
+      0 => (tr('Saudável'), CleiColors.ok, Icons.check_circle_rounded),
+      1 => (tr('Atenção'), CleiColors.warn, Icons.warning_amber_rounded),
+      2 => (tr('Falhando'), CleiColors.bad, Icons.error_rounded),
+      _ => (tr('Sem dados'), CleiColors.muted, Icons.help_outline_rounded),
     };
     return Card(
       child: Padding(
@@ -246,7 +247,7 @@ true
                   style: TextStyle(fontSize: 12, color: CleiColors.muted),
                 ),
                 if (d.mounts.isNotEmpty)
-                  Text('Montado em ${d.mounts}', style: TextStyle(fontSize: 12, color: CleiColors.muted)),
+                  Text(tr('Montado em {0}', [d.mounts]), style: TextStyle(fontSize: 12, color: CleiColors.muted)),
               ]),
             ),
             Container(
@@ -267,35 +268,35 @@ true
           const Divider(height: 1),
           const SizedBox(height: 6),
           if (d.passed != null)
-            _row('Autoteste do disco', d.passed! ? 'Passou' : 'Falhou', color: d.passed! ? CleiColors.ok : CleiColors.bad),
+            _row(tr('Autoteste do disco'), d.passed! ? tr('Passou') : tr('Falhou'), color: d.passed! ? CleiColors.ok : CleiColors.bad),
           if (d.temp != null)
-            _row('Temperatura', '${d.temp}°C',
-                hint: 'Ideal abaixo de 45°C',
+            _row(tr('Temperatura'), '${d.temp}°C',
+                hint: tr('Ideal abaixo de 45°C'),
                 color: d.temp! >= 55 ? CleiColors.bad : (d.temp! >= 45 ? CleiColors.warn : CleiColors.ok)),
           if (d.life != null)
-            _row('Vida útil restante', '${d.life}%',
+            _row(tr('Vida útil restante'), '${d.life}%',
                 color: d.life! <= 10 ? CleiColors.bad : (d.life! <= 30 ? CleiColors.warn : CleiColors.ok)),
           if (d.hours != null)
-            _row('Tempo ligado', _age(d.hours!), hint: '${d.hours} horas${d.cycles != null ? ' · ${d.cycles} vezes ligado' : ''}'),
+            _row(tr('Tempo ligado'), _age(d.hours!), hint: tr('{0} horas', [d.hours]) + (d.cycles != null ? tr(' · ligado {0} vezes', [d.cycles]) : '')),
           if (d.realloc != null)
-            _row('Setores realocados', '${d.realloc}',
-                hint: 'Partes do disco que falharam e foram trocadas pela reserva', color: _countColor(d.realloc)),
+            _row(tr('Setores realocados'), '${d.realloc}',
+                hint: tr('Partes do disco que falharam e foram trocadas pela reserva'), color: _countColor(d.realloc)),
           if (d.pending != null)
-            _row('Setores pendentes', '${d.pending}', hint: 'Partes instáveis esperando nova tentativa', color: _countColor(d.pending)),
+            _row(tr('Setores pendentes'), '${d.pending}', hint: tr('Partes instáveis esperando nova tentativa'), color: _countColor(d.pending)),
           if (d.uncorrectable != null)
-            _row('Erros incorrigíveis', '${d.uncorrectable}', hint: 'Dados que não puderam ser lidos', color: _countColor(d.uncorrectable)),
+            _row(tr('Erros incorrigíveis'), '${d.uncorrectable}', hint: tr('Dados que não puderam ser lidos'), color: _countColor(d.uncorrectable)),
           if (d.mediaErrors != null)
-            _row('Erros de mídia', '${d.mediaErrors}', color: _countColor(d.mediaErrors)),
+            _row(tr('Erros de mídia'), '${d.mediaErrors}', color: _countColor(d.mediaErrors)),
           if (d.crc != null)
-            _row('Erros de comunicação', '${d.crc}',
-                hint: 'Geralmente cabo SATA ruim ou mal encaixado', color: d.crc! > 0 ? CleiColors.warn : CleiColors.ok),
+            _row(tr('Erros de comunicação'), '${d.crc}',
+                hint: tr('Geralmente cabo SATA ruim ou mal encaixado'), color: d.crc! > 0 ? CleiColors.warn : CleiColors.ok),
           if (d.level == 1 || d.level == 2)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 d.level == 2
-                    ? 'O próprio disco avisa que está falhando. Faça backup do que estiver nele o quanto antes.'
-                    : 'Vale ficar de olho: se os números crescerem, faça backup e planeje a troca.',
+                    ? tr('O próprio disco avisa que está falhando. Faça backup do que estiver nele o quanto antes.')
+                    : tr('Vale ficar de olho: se os números crescerem, faça backup e planeje a troca.'),
                 style: TextStyle(fontSize: 12.5, color: color),
               ),
             ),
@@ -309,11 +310,11 @@ true
     return Scaffold(
       appBar: CleiHeader(
         icon: Icons.monitor_heart_rounded,
-        title: 'Saúde dos discos',
+        title: tr('Saúde dos discos'),
         subtitle: widget.server.name,
         onClose: () => Navigator.pop(context),
         progress: _busy ? 0 : null,
-        actions: [IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: 'Atualizar', onPressed: _busy ? null : _load)],
+        actions: [IconButton(icon: const Icon(Icons.refresh_rounded), tooltip: tr('Atualizar'), onPressed: _busy ? null : _load)],
       ),
       body: _missing
           ? Center(
@@ -322,13 +323,13 @@ true
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.monitor_heart_outlined, size: 48, color: CleiColors.muted),
                   const SizedBox(height: 14),
-                  Text('Para ler a saúde dos discos, o servidor precisa do smartmontools.',
+                  Text(tr('Para ler a saúde dos discos, o servidor precisa do smartmontools.'),
                       textAlign: TextAlign.center, style: TextStyle(color: CleiColors.text)),
                   const SizedBox(height: 18),
                   FilledButton.icon(
                     onPressed: _busy ? null : _install,
                     icon: const Icon(Icons.download_rounded),
-                    label: const Text('Instalar smartmontools'),
+                    label: Text(tr('Instalar smartmontools')),
                   ),
                 ]),
               ),
@@ -340,7 +341,7 @@ true
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: CleiColors.bad)),
                       const SizedBox(height: 12),
-                      FilledButton.tonal(onPressed: _load, child: const Text('Tentar de novo')),
+                      FilledButton.tonal(onPressed: _load, child: Text(tr('Tentar de novo'))),
                     ]),
                   ),
                 )
@@ -348,13 +349,13 @@ true
                   ? Center(
                       child: _busy
                           ? const CircularProgressIndicator()
-                          : FilledButton.tonal(onPressed: _load, child: const Text('Ler os discos (sudo)')),
+                          : FilledButton.tonal(onPressed: _load, child: Text(tr('Ler os discos (sudo)'))),
                     )
                   : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 32), children: [
                       for (final d in _disks!) _card(d),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
-                        child: Text('Dados do SMART, lidos com smartctl (precisa de sudo).',
+                        child: Text(tr('Dados do SMART, lidos com smartctl (precisa de sudo).'),
                             style: TextStyle(fontSize: 12, color: CleiColors.muted)),
                       ),
                     ]),

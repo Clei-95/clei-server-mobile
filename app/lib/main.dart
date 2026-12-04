@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/alerts.dart';
 import 'core/core.dart';
 import 'core/service_icons.dart';
 import 'core/settings.dart';
+import 'i18n.dart';
 import 'screens/home_screen.dart';
 import 'screens/lock_screen.dart';
 import 'theme.dart';
@@ -12,6 +14,7 @@ import 'theme.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.instance.load();
+  await I18n.load(AppSettings.instance.language);
   await IconLibrary.instance.init().catchError((_) {});
   await CleiCore.instance.setSecureScreen(AppSettings.instance.blockScreenshots);
   ServerAlerts.sync().catchError((_) {});
@@ -30,6 +33,7 @@ class _CleiAppState extends State<CleiApp> with WidgetsBindingObserver {
   bool _locked = AppSettings.instance.biometricEnabled;
   DateTime? _backgroundAt;
   String _lastTheme = AppSettings.instance.themeMode;
+  String _lastLang = AppSettings.instance.language;
 
   @override
   void initState() {
@@ -46,6 +50,14 @@ class _CleiAppState extends State<CleiApp> with WidgetsBindingObserver {
   }
 
   void _onSettings() {
+    if (_settings.language != _lastLang) {
+      _lastLang = _settings.language;
+      I18n.load(_lastLang).then((_) {
+        if (!mounted) return;
+        setState(() {});
+        WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+      });
+    }
     if (_settings.themeMode != _lastTheme) {
       _lastTheme = _settings.themeMode;
       setState(() {});
@@ -54,6 +66,16 @@ class _CleiAppState extends State<CleiApp> with WidgetsBindingObserver {
 
   @override
   void didChangePlatformBrightness() => setState(() {});
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    if (_settings.language != 'system') return;
+    I18n.load('system').then((_) {
+      if (!mounted) return;
+      setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+    });
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -107,6 +129,9 @@ class _CleiAppState extends State<CleiApp> with WidgetsBindingObserver {
       title: 'Clei Server',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(p),
+      locale: I18n.lang == 'pt' ? const Locale('pt', 'BR') : Locale(I18n.lang),
+      supportedLocales: const [Locale('pt', 'BR'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: const HomeScreen(),
       builder: (context, child) => Stack(children: [
         // A UI fica montada (sessões continuam) mas coberta pelo bloqueio.

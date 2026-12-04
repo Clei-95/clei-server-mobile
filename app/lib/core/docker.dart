@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../screens/files/fs.dart';
 import 'core.dart';
 import 'settings.dart';
+import '../i18n.dart';
 
 class ContainerPort {
   final int? public;
@@ -81,7 +82,7 @@ class Docker {
       try {
         msg = (jsonDecode(b) as Map)['message'] ?? b;
       } catch (_) {}
-      throw DockerError(msg.trim().isEmpty ? 'Docker respondeu $st' : msg.trim());
+      throw DockerError(msg.trim().isEmpty ? tr('Docker respondeu {0}', [st]) : msg.trim());
     }
     return b.isEmpty ? null : jsonDecode(b);
   }

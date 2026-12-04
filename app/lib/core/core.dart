@@ -2,24 +2,29 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import '../i18n.dart';
 
 /// Traduz erros comuns do SSH/rede para mensagens claras.
 String friendlyError(Object e) {
   final m = e is PlatformException ? (e.message ?? e.code) : e.toString();
   final l = m.toLowerCase();
   if (l.contains('host_key_mismatch')) {
-    return 'A chave do servidor mudou! Pode ser um ataque ou o servidor foi reinstalado. '
-        'Se for esperado, toque em "Esquecer" na edição do servidor.';
+    return tr('A chave do servidor mudou! Pode ser um ataque ou o servidor foi reinstalado. Se for esperado, toque em "Esquecer" na edição do servidor.');
   }
   if (l.contains('unable to authenticate') || l.contains('no supported methods remain')) {
-    return 'Falha de autenticação SSH. Confira usuário e senha/chave na edição do servidor '
-        '(ou ative o Tailscale SSH no servidor).';
+    return tr('Falha de autenticação SSH. Confira usuário e senha/chave na edição do servidor (ou ative o Tailscale SSH no servidor).');
   }
   if (l.contains('no such host') || l.contains('unknown host') || l.contains('lookup')) {
-    return 'Máquina não encontrada na tailnet. Confira o host na edição do servidor.\n($m)';
+    return tr('Máquina não encontrada na tailnet. Confira o host na edição do servidor.\n({0})', [m]);
   }
-  if (l.contains('connection refused')) return 'Conexão recusada: o serviço não está escutando nessa porta.\n($m)';
-  if (l.contains('timeout') || l.contains('deadline')) return 'Tempo esgotado: a máquina está offline?\n($m)';
+  if (l.contains('connection refused')) return tr('Conexão recusada: o serviço não está escutando nessa porta.\n({0})', [m]);
+  if (l.contains('timeout') || l.contains('deadline')) return tr('Tempo esgotado: a máquina está offline?\n({0})', [m]);
+  // Mensagens do núcleo Go (escritas em português).
+  if (l.contains('sem permissão no docker')) return tr('Sem permissão no Docker: adicione o usuário ao grupo docker');
+  if (l.contains('não foi possível acessar o docker')) return tr('Não foi possível acessar o Docker.\n({0})', [m]);
+  if (l.contains('não conectado à tailnet')) return tr('Não conectado à tailnet');
+  if (l.contains('chave privada inválida')) return tr('Chave privada inválida.\n({0})', [m]);
+  if (l.contains('sessão encerrada')) return tr('Sessão encerrada');
   return m;
 }
 
@@ -316,5 +321,5 @@ class SshTarget {
 
 class VaultAuthRequired implements Exception {
   @override
-  String toString() => 'Autentique-se para liberar as senhas.';
+  String toString() => tr('Autentique-se para liberar as senhas.');
 }

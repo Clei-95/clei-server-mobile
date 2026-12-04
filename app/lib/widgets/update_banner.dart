@@ -5,6 +5,7 @@ import '../core/updates.dart';
 import '../theme.dart';
 import '../version.dart';
 import 'clei_logo.dart';
+import '../i18n.dart';
 
 /// Mostra "O que mudou" e instala a versão [r].
 Future<void> showUpdateSheet(BuildContext context, AppRelease r) => showModalBottomSheet(
@@ -63,18 +64,17 @@ class _UpdateSheetState extends State<_UpdateSheet> {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Clei Server ${r.version}',
+                Text(tr('Clei Server {0}', [r.version]),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: CleiColors.text)),
                 Text(
-                    'Você está na $appVersion · pelo ${r.sourceLabel}'
-                    '${r.size > 0 ? ' · ${(r.size / 1048576).toStringAsFixed(0)} MB' : ''}',
+                    tr('Você está na {0} · pelo {1}{2}', [appVersion, r.sourceLabel, r.size > 0 ? ' · ${(r.size / 1048576).toStringAsFixed(0)} MB' : '']),
                     style: TextStyle(fontSize: 12, color: CleiColors.muted)),
               ]),
             ),
           ]),
           const SizedBox(height: 18),
           if (r.notes.isNotEmpty) ...[
-            Text('O QUE MUDOU',
+            Text(tr('O QUE MUDOU'),
                 style: TextStyle(fontSize: 12, letterSpacing: 1.1, fontWeight: FontWeight.w700, color: CleiColors.muted)),
             const SizedBox(height: 8),
             ConstrainedBox(
@@ -101,14 +101,14 @@ class _UpdateSheetState extends State<_UpdateSheet> {
           if (_u.downloading) ...[
             LinearProgressIndicator(value: _u.progress, minHeight: 6, borderRadius: BorderRadius.circular(3)),
             const SizedBox(height: 6),
-            Text(_u.progress == null ? 'Baixando…' : 'Baixando… ${(_u.progress! * 100).round()}%',
+            Text(_u.progress == null ? tr('Baixando…') : tr('Baixando… {0}%', [(_u.progress! * 100).round()]),
                 style: TextStyle(fontSize: 12, color: CleiColors.muted)),
             const SizedBox(height: 12),
           ],
           if (_askedPermission && _error == null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Text('Ative "Permitir desta fonte" para o Clei Server, volte aqui e toque em Atualizar de novo.',
+              child: Text(tr('Ative "Permitir desta fonte" para o Clei Server, volte aqui e toque em Atualizar de novo.'),
                   style: TextStyle(fontSize: 13, color: CleiColors.warn)),
             ),
           if (_error != null)
@@ -121,14 +121,14 @@ class _UpdateSheetState extends State<_UpdateSheet> {
             child: FilledButton.icon(
               onPressed: _u.downloading ? null : _install,
               icon: const Icon(Icons.system_update_rounded),
-              label: const Text('Atualizar'),
+              label: Text(tr('Atualizar')),
             ),
           ),
           const SizedBox(height: 4),
           Text(
               r.source == 'github'
-                  ? 'Baixa do GitHub, confere o sha256 e a assinatura, e abre o instalador do Android.'
-                  : 'Baixa pela tailnet, confere o sha256 e a assinatura, e abre o instalador do Android.',
+                  ? tr('Baixa do GitHub, confere o sha256 e a assinatura, e abre o instalador do Android.')
+                  : tr('Baixa pela tailnet, confere o sha256 e a assinatura, e abre o instalador do Android.'),
               style: TextStyle(fontSize: 11.5, color: CleiColors.muted)),
         ]),
       ),
@@ -163,14 +163,14 @@ class UpdateBanner extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Versão ${r.version} disponível',
+                      Text(tr('Versão {0} disponível', [r.version]),
                           style: TextStyle(fontWeight: FontWeight.w700, color: CleiColors.text)),
-                      Text('Toque para ver o que mudou e atualizar',
+                      Text(tr('Toque para ver o que mudou e atualizar'),
                           style: TextStyle(fontSize: 12, color: CleiColors.muted)),
                     ]),
                   ),
                   IconButton(
-                    tooltip: 'Agora não',
+                    tooltip: tr('Agora não'),
                     icon: Icon(Icons.close_rounded, color: CleiColors.muted, size: 20),
                     onPressed: () => u.dismissed = true,
                   ),

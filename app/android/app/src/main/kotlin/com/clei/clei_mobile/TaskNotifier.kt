@@ -14,10 +14,10 @@ object TaskNotifier {
 
     fun show(c: Context, id: Int, title: String, text: String, percent: Int, done: Boolean, error: Boolean) {
         val nm = c.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
+        if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Transferências de arquivos", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Progresso de downloads, envios e cópias"
+                NotificationChannel(CHANNEL, Lang.t(c, "Transferências de arquivos", "File transfers"), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = Lang.t(c, "Progresso de downloads, envios e cópias", "Progress of downloads, uploads and copies")
                     setShowBadge(false)
                 })
         }

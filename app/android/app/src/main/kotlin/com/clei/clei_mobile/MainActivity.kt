@@ -45,6 +45,9 @@ class MainActivity : FlutterFragmentActivity() {
                         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     }
                     result.success(null)
+                } else if (call.method == "setLanguage") {
+                    Lang.set(applicationContext, call.argument<String>("lang") ?: "pt")
+                    result.success(null)
                 } else if (call.method == "terminalService") {
                     TerminalService.update(applicationContext, call.argument<Int>("count") ?: 0)
                     result.success(null)
