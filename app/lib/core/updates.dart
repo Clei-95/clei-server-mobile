@@ -5,7 +5,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
-import '../screens/files/fs.dart';
 import '../version.dart';
 import 'core.dart';
 import 'settings.dart';
@@ -14,15 +13,14 @@ import '../i18n.dart';
 /// Repositório público com as releases do app.
 const githubRepo = 'Clei-95/clei-server-mobile';
 
-/// Uma versão publicada (latest.json no GitHub ou na pasta do servidor).
+/// Uma versão publicada (latest.json da release no GitHub).
 class AppRelease {
   final String version, file, sha256;
   final int size;
   final List<String> notes;
-  final String source; // 'github' | 'server'
-  AppRelease(this.version, this.file, this.sha256, this.size, this.notes, this.source);
+  AppRelease(this.version, this.file, this.sha256, this.size, this.notes);
 
-  factory AppRelease.fromJson(Map m, String source) => AppRelease(
+  factory AppRelease.fromJson(Map m) => AppRelease(
         '${m['version']}',
         '${m['file']}',
         '${m['sha256'] ?? ''}'.toLowerCase(),
@@ -32,10 +30,8 @@ class AppRelease {
           final String t when t.isNotEmpty => [t],
           _ => const [],
         },
-        source,
       );
 
-  String get sourceLabel => source == 'github' ? 'GitHub' : tr('servidor');
   String get githubUrl => 'https://github.com/$githubRepo/releases/download/v$version/${Uri.encodeComponent(file)}';
 }
 
@@ -50,18 +46,11 @@ int compareVersions(String a, String b) {
   return 0;
 }
 
-/// Atualização do app: confere o GitHub e/ou o servidor, baixa, valida e instala.
+/// Atualização do app: confere a última release no GitHub, baixa, valida e instala.
+/// (O release.ps1 também guarda cada APK no servidor, só como backup pessoal.)
 class Updates extends ChangeNotifier {
-  Updates._() {
-    CleiCore.instance.events.listen((e) {
-      if (e['type'] != 'progress' || e['transfer'] != _transfer) return;
-      final total = (e['total'] as num).toInt();
-      progress = total > 0 ? (e['done'] as num).toInt() / total : null;
-      notifyListeners();
-    });
-  }
+  Updates._();
   static final instance = Updates._();
-  static const _transfer = 'app-update';
   static const _interval = Duration(hours: 3);
   static const _latestUrl = 'https://github.com/$githubRepo/releases/latest/download/latest.json';
 
@@ -79,41 +68,12 @@ class Updates extends ChangeNotifier {
 
   final _s = AppSettings.instance;
 
-  bool get _useGithub => _s.updateSource != 'server';
-  bool get _useServer => _s.updateSource != 'github';
-
-  ServerConfig? get server {
-    for (final s in _s.servers) {
-      if (s.id == _s.updateServerId) return s;
-    }
-    return _s.servers.isEmpty ? null : _s.servers.first;
-  }
-
-  Future<String> _dir(RemoteFs fs) async {
-    final d = _s.updateDir.trim().isEmpty ? 'clei-server-mobile' : _s.updateDir.trim();
-    if (d.startsWith('/')) return d;
-    return '${await fs.home()}/$d';
-  }
-
-  Future<AppRelease> _fromGithub() async {
+  Future<AppRelease> _latest() async {
     final body = utf8.decode(await _httpGet(_latestUrl, maxBytes: 1 << 20));
-    return AppRelease.fromJson(jsonDecode(body) as Map, 'github');
+    return AppRelease.fromJson(jsonDecode(body) as Map);
   }
 
-  Future<AppRelease> _fromServer() async {
-    final srv = server;
-    if (srv == null) throw StateError(tr('Nenhum servidor configurado'));
-    final fs = RemoteFs(srv);
-    final dir = await _dir(fs);
-    try {
-      return AppRelease.fromJson(jsonDecode(await fs.exec('cat ${shQ('$dir/latest.json')}')) as Map, 'server');
-    } catch (e) {
-      if ('$e'.contains('No such file')) throw StateError(tr('Nenhuma versão publicada em ~/{0}', [_s.updateDir]));
-      rethrow;
-    }
-  }
-
-  /// Confere as fontes escolhidas. Devolve a versão nova, ou null se já está atualizado.
+  /// Confere o GitHub. Devolve a versão nova, ou null se já está atualizado.
   Future<AppRelease?> check({bool force = false}) async {
     if (!force) {
       if (!_s.updateCheck) return available;
@@ -124,27 +84,7 @@ class Updates extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      final found = <AppRelease>[];
-      final errors = <String>[];
-      Future<void> one(Future<AppRelease> Function() f, String label) async {
-        try {
-          found.add(await f());
-        } catch (e) {
-          errors.add('$label: ${e is StateError ? e.message : friendlyError(e)}');
-        }
-      }
-
-      await Future.wait([
-        if (_useGithub) one(_fromGithub, 'GitHub'),
-        if (_useServer && server != null) one(_fromServer, tr('Servidor')),
-      ]);
-      if (found.isEmpty) throw StateError(errors.isEmpty ? tr('Nenhuma fonte configurada') : errors.join('\n'));
-      // A mais nova; empate: prefere o servidor (pela tailnet, sem gastar internet).
-      found.sort((a, b) {
-        final c = compareVersions(b.version, a.version);
-        return c != 0 ? c : (a.source == 'server' ? -1 : 1);
-      });
-      final best = found.first;
+      final best = await _latest();
       _lastCheck = DateTime.now();
       available = compareVersions(best.version, appVersion) > 0 ? best : null;
       if (available != null && force) _dismissed = false;
@@ -172,13 +112,7 @@ class Updates extends ChangeNotifier {
       notifyListeners();
       final tmp = '${await core.tempPath()}.apk';
       try {
-        if (r.source == 'github') {
-          await _download(r.githubUrl, tmp);
-        } else {
-          final srv = server!;
-          final remote = '${await _dir(RemoteFs(srv))}/${r.file}';
-          await SftpPool.instance.use(srv, (id) => core.sftpDownload(id, remote, tmp, _transfer));
-        }
+        await _download(r.githubUrl, tmp);
         if (r.sha256.isNotEmpty) {
           final h = await core.updateSha256(tmp);
           if (h != r.sha256) throw StateError(tr('O arquivo baixado está diferente do publicado (sha256 não bate).'));

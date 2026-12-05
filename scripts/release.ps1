@@ -2,13 +2,15 @@
 # debug, para atualizar sem desinstalar) e publica.
 #
 #   .\scripts\release.ps1 -Notes 'Novidade 1','Correção 2'  -> compila, assina e publica
-#   .\scripts\release.ps1 -NoGitHub                        -> publica só no servidor
+#   .\scripts\release.ps1 -NoGitHub                        -> só o backup no servidor
 #   .\scripts\release.ps1 -NoUpload                        -> só compila e assina
 #
-# Publica em dois lugares (o app confere um ou os dois, conforme as configurações):
-#   - servidor: ~/clei-server-mobile no homelab (APK + latest.json), pela tailnet;
-#   - GitHub:   release vX.XX.XX com o APK e o latest.json (precisa do gh logado
-#               e do código já commitado; o script faz o push).
+# Publica em dois lugares:
+#   - GitHub:   release vX.XX.XX com o APK e o latest.json, de onde o app se
+#               atualiza (precisa do gh logado e do código já commitado; o
+#               script faz o push);
+#   - servidor: ~/clei-server-mobile no homelab (alias SSH "homelab"), só como
+#               backup pessoal de cada versão.
 #
 # A chave fica FORA do projeto, em %USERPROFILE%\.clei-signing:
 #   release.jks   chave própria (RSA 4096)
@@ -71,7 +73,7 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 $jsonFile = Join-Path $stage 'latest.json'
 [IO.File]::WriteAllText($jsonFile, $json, (New-Object Text.UTF8Encoding $false))
 
-# 1) Servidor (pela tailnet)
+# 1) Servidor: backup pessoal de cada versão (o app se atualiza só pelo GitHub)
 $dir = 'clei-server-mobile'
 ssh -o BatchMode=yes homelab "mkdir -p ~/$dir"
 if ($LASTEXITCODE -ne 0) { throw 'ssh falhou' }
@@ -79,11 +81,11 @@ scp -o BatchMode=yes $out "homelab:$dir/$name"
 if ($LASTEXITCODE -ne 0) { throw 'scp falhou' }
 $remote = (ssh -o BatchMode=yes homelab "sha256sum ~/$dir/$name").Split(' ')[0]
 if ($remote -ne $hash) { throw "hash diferente no servidor: $remote" }
-# latest.json por último: o app só vê a versão nova quando o APK já está lá.
+# latest.json junto, para saber qual é a última do backup.
 scp -o BatchMode=yes $jsonFile "homelab:$dir/latest.json.tmp"
 ssh -o BatchMode=yes homelab "mv ~/$dir/latest.json.tmp ~/$dir/latest.json"
 if ($LASTEXITCODE -ne 0) { throw 'falha ao publicar latest.json no servidor' }
-Write-Host "Servidor: ~/$dir/$name (+ latest.json)"
+Write-Host "Backup no servidor: ~/$dir/$name"
 
 # 2) GitHub
 if (-not $NoGitHub) {

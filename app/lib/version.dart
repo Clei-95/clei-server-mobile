@@ -1,2 +1,2 @@
 /// Versão exibida no app e usada no nome do APK no homelab (formato x.xx.xx).
-const appVersion = '0.02.00';
+const appVersion = '0.02.01';

@@ -23,7 +23,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final s = AppSettings.instance;
   late final _device = TextEditingController(text: s.deviceName);
   late final _control = TextEditingController(text: s.controlUrl);
-  late final _updDir = TextEditingController(text: s.updateDir);
   bool _checking = false;
   late int _lock = s.lockAfterSeconds;
   late bool _biometric = s.biometricEnabled;
@@ -97,7 +96,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     s
       ..deviceName = _device.text.trim().isEmpty ? 'clei-mobile' : _device.text.trim()
       ..controlUrl = _control.text.trim()
-      ..updateDir = _updDir.text.trim().isEmpty ? 'clei-server-mobile' : _updDir.text.trim()
       ..lockAfterSeconds = _lock;
     await s.save();
     if (mounted) {
@@ -133,7 +131,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
 
   Future<void> _checkUpdate() async {
-    s.updateDir = _updDir.text.trim().isEmpty ? 'clei-server-mobile' : _updDir.text.trim();
     setState(() => _checking = true);
     try {
       final r = await Updates.instance.check(force: true);
@@ -294,39 +291,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.system_update_rounded),
           title: Text(tr('Versão instalada: {0}', [appVersion])),
-          subtitle: Text(
-              switch (s.updateSource) {
-                'server' => tr('Busca versões novas no servidor, pela tailnet'),
-                'both' => tr('Busca no GitHub e no servidor (usa a mais nova)'),
-                _ => tr('Busca versões novas no GitHub'),
-              },
-              style: const TextStyle(fontSize: 12)),
+          subtitle: Text(tr('Busca versões novas no GitHub'), style: const TextStyle(fontSize: 12)),
           trailing: _checking
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
               : TextButton(onPressed: _checkUpdate, child: Text(tr('Procurar'))),
         ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: SegmentedButton<String>(
-            segments: [
-              ButtonSegment(value: 'github', label: Text('GitHub'), icon: Icon(Icons.public_rounded)),
-              ButtonSegment(value: 'server', label: Text(tr('Servidor')), icon: Icon(Icons.dns_rounded)),
-              ButtonSegment(value: 'both', label: Text(tr('Os dois'))),
-            ],
-            selected: {s.updateSource},
-            onSelectionChanged: (v) => setState(() => s.updateSource = v.first),
-          ),
-        ),
-        if (s.updateSource != 'github' && s.servers.length > 1)
-          DropdownButtonFormField<String>(
-            initialValue: Updates.instance.server?.id,
-            decoration: InputDecoration(labelText: tr('Servidor com as atualizações')),
-            items: [for (final x in s.servers) DropdownMenuItem(value: x.id, child: Text(x.name))],
-            onChanged: (v) => setState(() => s.updateServerId = v ?? ''),
-          ),
-        const SizedBox(height: 10),
-        if (s.updateSource != 'github')
-          _field(_updDir, tr('Pasta no servidor'), hint: tr('relativa à pasta pessoal, ex.: clei-server-mobile')),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(tr('Procurar ao abrir o app')),

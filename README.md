@@ -42,13 +42,13 @@ no servidor pelo Wi-Fi.
 - **Serviços web** (Portainer, Jellyfin…) abertos dentro do app, com ícones da biblioteca
   [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) e descoberta automática pelos containers.
 - **Segurança**: bloqueio por biometria, senhas e chaves cifradas no cofre do Android (Keystore), geração de chave SSH.
-- **Atualização pelo próprio app**: pelas releases do GitHub, por uma pasta do seu servidor ou pelos dois. O app
-  baixa a versão nova, confere o sha256 e a assinatura e instala.
+- **Atualização pelo próprio app**: pelas releases do GitHub. O app baixa a versão nova, confere o sha256 e a
+  assinatura e instala.
 - **Idiomas**: português e inglês, seguindo o idioma do celular (ou escolhido nas Configurações).
 - **Rede local**: cada servidor conecta pelo Tailscale, direto pela rede de casa ou no automático (em casa direto,
   fora de casa pela tailnet), com busca de máquinas na rede do Wi-Fi.
 
-O que vem por aí: [ROADMAP.md](ROADMAP.md).
+O que vem por aí: [ROADMAP.md](ROADMAP.md) · o que mudou: [CHANGELOG.md](CHANGELOG.md).
 
 ### Instalar
 
@@ -67,7 +67,8 @@ docs/     Prints do app
 ```
 
 O Flutter conversa com o núcleo Go por um `MethodChannel` (Kotlin em `app/android/.../CoreBridge.kt`). Toda conexão
-(SSH, SFTP, HTTP dos serviços web, alertas) sai pela tailnet do próprio app.
+(SSH, SFTP, HTTP dos serviços web, alertas) sai pela tailnet do próprio app, ou direto pela rede de casa nos
+servidores em modo rede local.
 
 ### Compilar
 
@@ -83,12 +84,12 @@ flutter build apk --release --target-platform android-arm64
 ```
 
 O `release.ps1` assina o APK com uma chave própria guardada **fora do projeto** (`%USERPROFILE%\.clei-signing`),
-publica o APK e um `latest.json` numa pasta do servidor e cria a release no GitHub. Adapte o alias SSH e a pasta ao
-seu ambiente (ou use `-NoUpload` / `-NoGitHub`).
+cria a release no GitHub (de onde o app se atualiza) e guarda uma cópia numa pasta do servidor como backup. Adapte o
+alias SSH e a pasta ao seu ambiente (ou use `-NoUpload` / `-NoGitHub`).
 
 ### Traduções
 
-Os textos ficam em português no próprio código, dentro de `tr('...')`, e servem de chave. As traduções ficam em
+Os textos ficam em português no próprio código, dentro de `tr('...')`, e servem de chave (`python scripts/check_i18n.py` mostra o que falta traduzir). As traduções ficam em
 `app/assets/i18n/<idioma>.json` (`{"texto em português": "tradução"}`); o que não estiver traduzido aparece em
 português. Para um idioma novo, crie o JSON (copie o `en.json`) e adicione o idioma em `I18n.languages`
 (`app/lib/i18n.dart`).
@@ -119,13 +120,13 @@ server over Wi-Fi.
 - **Web services** (Portainer, Jellyfin…) opened inside the app, with icons from
   [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) and automatic discovery from containers.
 - **Security**: biometric lock, passwords and keys encrypted in the Android Keystore, SSH key generation.
-- **In-app updates**: from GitHub releases, from a folder on your server, or both. The app downloads the new version,
-  checks its sha256 and signature, and installs it.
+- **In-app updates**: from GitHub releases. The app downloads the new version, checks its sha256 and signature, and
+  installs it.
 - **Languages**: Portuguese and English, following the phone's language (or chosen in Settings).
 - **Local network**: each server connects over Tailscale, directly over your home network, or automatically (direct
   at home, tailnet when away), with a scan for machines on the Wi-Fi network.
 
-What's next: [ROADMAP.md](ROADMAP.md).
+What's next: [ROADMAP.md](ROADMAP.md) · what changed: [CHANGELOG.md](CHANGELOG.md).
 
 ### Install
 
@@ -144,7 +145,8 @@ docs/     App screenshots
 ```
 
 Flutter talks to the Go core through a `MethodChannel` (Kotlin in `app/android/.../CoreBridge.kt`). Every connection
-(SSH, SFTP, web services' HTTP, alerts) goes through the app's own tailnet node.
+(SSH, SFTP, web services' HTTP, alerts) goes through the app's own tailnet node, or straight over the home network
+for servers in local network mode.
 
 ### Build
 
@@ -160,12 +162,12 @@ flutter build apk --release --target-platform android-arm64
 ```
 
 `release.ps1` signs the APK with a dedicated key kept **outside the project** (`%USERPROFILE%\.clei-signing`),
-publishes the APK and a `latest.json` to a folder on the server, and creates the GitHub release. Adapt the SSH alias
-and folder to your setup (or use `-NoUpload` / `-NoGitHub`).
+creates the GitHub release (where the app updates from) and keeps a backup copy in a folder on the server. Adapt the
+SSH alias and folder to your setup (or use `-NoUpload` / `-NoGitHub`).
 
 ### Translations
 
-UI text is written in Portuguese in the code, inside `tr('...')`, and that text is the key. Translations live in
+UI text is written in Portuguese in the code, inside `tr('...')`, and that text is the key (`python scripts/check_i18n.py` lists what is missing). Translations live in
 `app/assets/i18n/<language>.json` (`{"Portuguese text": "translation"}`); anything untranslated shows in Portuguese.
 To add a language, create the JSON (copy `en.json`) and add the language to `I18n.languages` (`app/lib/i18n.dart`).
 

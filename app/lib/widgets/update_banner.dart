@@ -67,7 +67,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
                 Text(tr('Clei Server {0}', [r.version]),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: CleiColors.text)),
                 Text(
-                    tr('Você está na {0} · pelo {1}{2}', [appVersion, r.sourceLabel, r.size > 0 ? ' · ${(r.size / 1048576).toStringAsFixed(0)} MB' : '']),
+                    tr('Você está na {0} · pelo GitHub{1}', [appVersion, r.size > 0 ? ' · ${(r.size / 1048576).toStringAsFixed(0)} MB' : '']),
                     style: TextStyle(fontSize: 12, color: CleiColors.muted)),
               ]),
             ),
@@ -126,9 +126,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
           ),
           const SizedBox(height: 4),
           Text(
-              r.source == 'github'
-                  ? tr('Baixa do GitHub, confere o sha256 e a assinatura, e abre o instalador do Android.')
-                  : tr('Baixa pela tailnet, confere o sha256 e a assinatura, e abre o instalador do Android.'),
+              tr('Baixa do GitHub, confere o sha256 e a assinatura, e abre o instalador do Android.'),
               style: TextStyle(fontSize: 11.5, color: CleiColors.muted)),
         ]),
       ),

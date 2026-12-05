@@ -200,11 +200,8 @@ class AppSettings extends ChangeNotifier {
   final Map<String, String> _vaultBlobs = {}; // id do servidor -> segredo cifrado
   final Map<String, String> _savedSecrets = {}; // último segredo gravado (evita recifrar à toa)
   bool blockScreenshots = false; // liberado durante o desenvolvimento
-  /// De onde vêm as atualizações do app (servidor + pasta relativa à home).
-  String updateServerId = '';
-  String updateDir = 'clei-server-mobile';
+  /// Procurar versão nova do app (no GitHub) ao abrir.
   bool updateCheck = true;
-  String updateSource = 'github'; // github | server | both
   int lockAfterSeconds = 30;
   String themeMode = 'system'; // system | light | dark
   String language = 'system'; // system | pt | en
@@ -258,10 +255,7 @@ class AppSettings extends ChangeNotifier {
       biometricEnabled = m['biometricEnabled'] ?? false;
       vaultEnabled = m['vaultEnabled'] ?? false;
       blockScreenshots = m['blockScreenshots'] ?? false;
-      updateServerId = m['updateServerId'] ?? '';
-      updateDir = m['updateDir'] ?? 'clei-server-mobile';
       updateCheck = m['updateCheck'] ?? true;
-      updateSource = m['updateSource'] ?? 'github';
       themeMode = m['themeMode'] ?? 'system';
       language = m['language'] ?? 'system';
       terminalFontSize = (m['terminalFontSize'] as num?)?.toDouble() ?? 13;
@@ -398,10 +392,7 @@ class AppSettings extends ChangeNotifier {
         'biometricEnabled': biometricEnabled,
         'vaultEnabled': vaultEnabled,
         'blockScreenshots': blockScreenshots,
-        'updateServerId': updateServerId,
-        'updateDir': updateDir,
         'updateCheck': updateCheck,
-        'updateSource': updateSource,
         'activeId': activeId,
         'themeMode': themeMode,
         'language': language,

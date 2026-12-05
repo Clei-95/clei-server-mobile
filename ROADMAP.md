@@ -9,12 +9,14 @@ O app já tem recursos de sobra; até a 1.0.0 o foco é ficar **confiável, fác
   (em casa direto, fora pela tailnet). Dá para usar o app sem Tailscale. Busca de máquinas na rede do Wi-Fi.
   *Local network mode: per-server Tailscale / local / automatic, app usable without Tailscale, LAN scan.*
 - [x] Testes do núcleo Go (rotas) / *Go core tests (routing)*
-- [ ] CI no GitHub: `dart analyze`, testes, build do APK e checagem de textos sem tradução
+- [x] CI no GitHub: análise, testes, build do APK e checagem de textos sem tradução
   *GitHub CI: analyze, tests, APK build and missing-translation check*
-- [ ] Testes das partes que mais quebram (leitura de `df`, `docker`, `journalctl`; versões; tradução)
+- [x] Testes das partes que mais quebram (leitura do hardware e do `docker`; versões; tradução)
   *Tests for the fragile parts (parsers, versions, translation)*
-- [ ] Dividir os arquivos grandes (explorador, terminal) / *Split the big files (explorer, terminal)*
-- [ ] `CHANGELOG.md`
+- [x] Dividir os arquivos grandes (explorador, terminal) / *Split the big files (explorer, terminal)*
+- [x] [`CHANGELOG.md`](CHANGELOG.md)
+- [x] Atualização só pelo GitHub (o servidor fica só com uma cópia de cada versão, como backup)
+  *Updates from GitHub only (the server just keeps a backup copy of each version)*
 
 ## 0.03 · Primeira experiência / First run
 
