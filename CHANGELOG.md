@@ -4,6 +4,11 @@ Versões no formato `x.xx.xx` até a 1.0.0 (depois, semver). Cada versão tem o 
 [releases do GitHub](https://github.com/Clei-95/clei-server-mobile/releases).
 *Versions use `x.xx.xx` until 1.0.0 (semver afterwards). APKs are in the GitHub releases.*
 
+## 0.03.01
+
+- **Páginas web**: download de arquivos (vão para Downloads/CleiServer, com progresso e cancelar) e envio de arquivos
+  do celular. *Web pages: file downloads (to Downloads/CleiServer, with progress and cancel) and uploads.*
+
 ## 0.03.00
 
 - **Assistente de primeiro uso**: Tailscale ou rede de casa, escolha da máquina, teste do SSH, chave SSH, serviços e

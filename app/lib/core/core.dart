@@ -29,6 +29,14 @@ String friendlyError(Object e) {
   if (m.contains('BACKUP_PASSWORD')) return tr('Senha errada (ou o arquivo foi alterado).');
   if (m.contains('BACKUP_NEWER')) return tr('Este backup foi feito por uma versão mais nova do app. Atualize o app e tente de novo.');
   if (m.contains('BACKUP_INVALID')) return tr('Este arquivo não é um backup do Clei Server.');
+  if (m.contains('WEB_HTML')) {
+    return tr('O servidor respondeu com uma página em vez do arquivo. Entre de novo no serviço e tente outra vez.');
+  }
+  if (m.contains('WEB_GONE')) return tr('A página foi fechada antes de terminar o download.');
+  if (m.contains('WEB_INCOMPLETE')) return tr('O download foi interrompido antes do fim.');
+  if (m.contains('WEB_UNSUPPORTED')) return tr('Este tipo de download não é suportado.');
+  final http = RegExp(r'WEB_HTTP (\d+)').firstMatch(m);
+  if (http != null) return tr('O servidor recusou o download (erro {0}).', [http[1]]);
   return m;
 }
 
@@ -158,6 +166,27 @@ class CleiCore {
   Future<String> startWebProxy(String target, {bool insecure = false}) async =>
       (await _m.invokeMethod<String>('startWebProxy', {'target': target, 'insecure': insecure}))!;
   Future<void> stopWebProxy(String url) => _m.invokeMethod('stopWebProxy', {'url': url});
+
+  // ---- Arquivos nas páginas (WebView) ----
+  /// Passa a avisar dos downloads da página com o evento `webDownload`.
+  Future<void> webAttach(int view) => _window.invokeMethod('webAttach', {'view': view});
+
+  /// Abre o seletor do Android. Devolve URIs content:// (vazio = desistiu).
+  Future<List<String>> webPickFiles(List<String> accept, {bool multiple = false}) async =>
+      await _window.invokeListMethod<String>('webPickFiles', {'accept': accept, 'multiple': multiple}) ?? const [];
+  Future<void> webDownload(String url, String path, String transfer,
+          {String userAgent = '', String referer = '', String mime = ''}) =>
+      _m.invokeMethod('webDownload', {
+        'url': url,
+        'path': path,
+        'transfer': transfer,
+        'userAgent': userAgent,
+        'referer': referer,
+        'mime': mime,
+      });
+  Future<void> webDownloadBlob(int view, String url, String path, String transfer) =>
+      _window.invokeMethod('webDownloadBlob', {'view': view, 'url': url, 'path': path, 'transfer': transfer});
+
   Future<Map<String, dynamic>> httpRequest(String method, String url,
       {Map<String, String>? headers, String body = '', bool insecure = false}) async {
     final r = await _m.invokeMethod<String>('httpRequest', {
@@ -257,8 +286,12 @@ class CleiCore {
   Future<String> sftpDownloadToDownloads(int id, String remote, String name, String transfer) async {
     final tmp = (await _m.invokeMethod<String>('tempDownloadPath'))!;
     await sftpDownload(id, remote, tmp, transfer);
-    return (await _m.invokeMethod<String>('saveToDownloads', {'path': tmp, 'name': name}))!;
+    return saveToDownloads(tmp, name);
   }
+
+  /// Move um temporário para Downloads/CleiServer. Devolve a URI.
+  Future<String> saveToDownloads(String path, String name) async =>
+      (await _m.invokeMethod<String>('saveToDownloads', {'path': path, 'name': name}))!;
 
   // ---- Atualização do app ----
   Future<String> tempPath() async => (await _m.invokeMethod<String>('tempDownloadPath'))!;

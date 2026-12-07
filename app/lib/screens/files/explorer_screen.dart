@@ -15,6 +15,7 @@ import 'editor_screen.dart';
 import 'fs.dart';
 import 'tab_model.dart';
 import 'tasks.dart';
+import '../../widgets/task_banner.dart';
 import '../../i18n.dart';
 
 part 'explorer_panes.dart';
@@ -931,7 +932,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
               ),
         bottomNavigationBar: _bottomBar(),
         body: Column(children: [
-          _TaskBanner(tasks: _tasks, onOpen: () => _scaffold.currentState?.openDrawer()),
+          TaskBanner(tasks: _tasks, onOpen: () => _scaffold.currentState?.openDrawer()),
           _infoBar(),
           Expanded(
             child: PageView.builder(

@@ -62,4 +62,6 @@ dependencies {
     // Núcleo Go (tsnet, SSH, SFTP, proxy) gerado por scripts/build-core.ps1
     implementation(files("libs/core.aar"))
     implementation("androidx.core:core:1.13.1")
+    // Mesma versão do webview_flutter_android (script dos downloads nas páginas).
+    implementation("androidx.webkit:webkit:1.15.0")
 }

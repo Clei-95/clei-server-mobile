@@ -41,6 +41,7 @@ no servidor pelo Wi-Fi.
 - **Alertas** no celular (disco cheio, memória, container parado, servidor fora do ar) com um ntfy no próprio servidor.
 - **Serviços web** (Portainer, Jellyfin…) abertos dentro do app, com ícones da biblioteca
   [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) e descoberta automática pelos containers.
+  Dá para baixar e enviar arquivos pelas páginas.
 - **Segurança**: bloqueio por biometria, senhas e chaves cifradas no cofre do Android (Keystore), geração de chave SSH.
 - **Atualização pelo próprio app**: pelas releases do GitHub. O app baixa a versão nova, confere o sha256 e a
   assinatura e instala.
@@ -122,6 +123,7 @@ server over Wi-Fi.
 - **Phone alerts** (full disk, memory, stopped container, server down) through an ntfy instance on the server itself.
 - **Web services** (Portainer, Jellyfin…) opened inside the app, with icons from
   [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) and automatic discovery from containers.
+  File downloads and uploads work from the pages.
 - **Security**: biometric lock, passwords and keys encrypted in the Android Keystore, SSH key generation.
 - **In-app updates**: from GitHub releases. The app downloads the new version, checks its sha256 and signature, and
   installs it.

@@ -29,7 +29,7 @@ class FileTask {
   DateTime _notifAt = DateTime(2000);
 
   String get transferId => 'task:$id';
-  bool get canCancel => !done && totalBytes > 0;
+  bool get canCancel => !done && !cancelled && (totalBytes > 0 || doneBytes > 0);
 
   void _bytes(int done, int total) {
     final now = DateTime.now();
@@ -47,8 +47,9 @@ class FileTask {
 
   /// "12,3 MB de 40 MB · 2,1 MB/s"
   String get bytesText {
-    if (totalBytes <= 0) return '';
-    final s = tr('{0} de {1}', [fmtSize(doneBytes), fmtSize(totalBytes)]);
+    if (totalBytes <= 0 && doneBytes <= 0) return '';
+    // Páginas web nem sempre informam o tamanho total.
+    final s = totalBytes <= 0 ? fmtSize(doneBytes) : tr('{0} de {1}', [fmtSize(doneBytes), fmtSize(totalBytes)]);
     return speed > 0 && !done ? '$s · ${fmtSize(speed.round())}/s' : s;
   }
 

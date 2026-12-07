@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -5,8 +7,11 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../core/core.dart';
 import '../core/service_icons.dart';
 import '../core/settings.dart';
+import '../core/web_downloads.dart';
 import '../theme.dart';
 import '../widgets/clei_header.dart';
+import '../widgets/task_banner.dart';
+import 'files/tasks.dart';
 import '../i18n.dart';
 
 /// User-agent de Chrome desktop (Linux) para o modo "versão desktop".
@@ -43,6 +48,8 @@ class _WebScreenState extends State<WebScreen> {
   bool _canGoBack = false;
   bool _canGoForward = false;
   late bool _desktop = widget.service.desktop;
+  StreamSubscription<Map>? _events;
+  final _downloads = <int, Future<void>>{}; // id da tarefa -> fim
 
   @override
   void initState() {
@@ -59,8 +66,8 @@ class _WebScreenState extends State<WebScreen> {
       final c = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(CleiColors.bg)
-        ..enableZoom(true)
-        ..setNavigationDelegate(NavigationDelegate(
+        ..enableZoom(true);
+      await c.setNavigationDelegate(NavigationDelegate(
           onProgress: (p) => setState(() => _progress = p),
           onPageFinished: (_) async {
             if (_desktop) await _web?.runJavaScript(_desktopViewportJs);
@@ -71,6 +78,9 @@ class _WebScreenState extends State<WebScreen> {
             if (e.isForMainFrame ?? false) setState(() => _error = e.description);
           },
         ));
+      if (!mounted) return;
+      await _enableFiles(c);
+      if (!mounted) return;
       _web = c;
       await _applyMode();
       await c.loadRequest(Uri.parse(url));
@@ -78,6 +88,51 @@ class _WebScreenState extends State<WebScreen> {
     } catch (e) {
       setState(() => _error = friendlyError(e));
     }
+  }
+
+  /// Downloads e envio de arquivos. Vem depois do NavigationDelegate, que
+  /// também registra um receptor de downloads (que só os ignora).
+  Future<void> _enableFiles(WebViewController c) async {
+    final p = c.platform;
+    if (p is! AndroidWebViewController) return;
+    final view = p.webViewIdentifier;
+    _events = _core.events.listen((e) {
+      if (e['type'] == 'webDownload' && e['view'] == view) _download(WebDownload(e));
+    });
+    await _core.webAttach(view);
+    await p.setOnShowFileSelector((params) async {
+      try {
+        return await _core.webPickFiles(params.acceptTypes, multiple: params.mode == FileSelectorMode.openMultiple);
+      } catch (e) {
+        _snack(friendlyError(e));
+        return const []; // sem resposta, a página não abriria mais o seletor
+      }
+    });
+  }
+
+  void _download(WebDownload d) {
+    final end = Completer<void>();
+    final t = FileTasks.instance.run(tr('Baixar {0}', [d.name]), {}, (t) async {
+      try {
+        final uri = await d.save(t.transferId);
+        t.announced = mounted;
+        _snack(tr('Salvo em Downloads/CleiServer/{0}', [d.name]),
+            action: SnackBarAction(label: tr('Abrir'), onPressed: () => _core.openFile(uri, d.name)));
+      } catch (e) {
+        if (!t.cancelled) _snack(friendlyError(e));
+        rethrow;
+      } finally {
+        end.complete();
+      }
+    });
+    setState(() => _downloads[t.id] = end.future);
+  }
+
+  void _snack(String text, {SnackBarAction? action}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text), action: action));
   }
 
   Future<void> _updateNav() async {
@@ -117,7 +172,12 @@ class _WebScreenState extends State<WebScreen> {
 
   @override
   void dispose() {
-    if (_proxyUrl != null && !widget.direct) _core.stopWebProxy(_proxyUrl!);
+    _events?.cancel();
+    final url = _proxyUrl;
+    if (url != null && !widget.direct) {
+      // Downloads em andamento continuam com a página fechada e precisam do proxy.
+      Future.wait(_downloads.values).whenComplete(() => _core.stopWebProxy(url));
+    }
     super.dispose();
   }
 
@@ -169,7 +229,10 @@ class _WebScreenState extends State<WebScreen> {
               )
             : _web == null
                 ? const Center(child: CircularProgressIndicator())
-                : WebViewWidget(controller: _web!),
+                : Column(children: [
+                    Expanded(child: WebViewWidget(controller: _web!)),
+                    TaskBanner(tasks: FileTasks.instance, where: (t) => _downloads.containsKey(t.id)),
+                  ]),
       ),
     );
   }

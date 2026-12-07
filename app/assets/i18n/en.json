@@ -787,5 +787,11 @@
  "Ir para o painel": "Go to the dashboard",
  "Voltar": "Back",
  "Pular": "Skip",
- "Servidor de mentira: mexa à vontade.": "It's a fake server: play around freely."
+ "Servidor de mentira: mexa à vontade.": "It's a fake server: play around freely.",
+ "O servidor respondeu com uma página em vez do arquivo. Entre de novo no serviço e tente outra vez.": "The server answered with a page instead of the file. Log in to the service again and retry.",
+ "A página foi fechada antes de terminar o download.": "The page was closed before the download finished.",
+ "O download foi interrompido antes do fim.": "The download was interrupted before it finished.",
+ "Este tipo de download não é suportado.": "This type of download is not supported.",
+ "O servidor recusou o download (erro {0}).": "The server refused the download (error {0}).",
+ "Baixar {0}": "Download {0}"
 }

@@ -9,14 +9,29 @@ import android.os.Environment
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.WindowManager
+import android.webkit.WebView
+import androidx.activity.result.contract.ActivityResultContracts
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugins.webviewflutter.WebViewFlutterAndroidExternalApi
+import java.io.File
 
 // FlutterFragmentActivity é exigida pelo local_auth (biometria).
 class MainActivity : FlutterFragmentActivity() {
     private var windowChannel: MethodChannel? = null
     @Volatile private var volumeKeys = false
+
+    /** Arquivos para enviar a uma página; a resposta vai para quem abriu o seletor. */
+    private var picking: MethodChannel.Result? = null
+    private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        picking?.success(if (r.resultCode == RESULT_OK) WebFiles.pickedUris(r.data) else emptyList<String>())
+        picking = null
+    }
+
+    @Suppress("DEPRECATION")
+    private fun webView(engine: FlutterEngine, id: Long): WebView? =
+        WebViewFlutterAndroidExternalApi.getWebView(engine, id)
 
     /** Com o terminal aberto, os botões de volume viram teclas (Ctrl, Esc...). */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -32,7 +47,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         AlertsWorker.activityAlive = true
-        CoreBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        val bridge = CoreBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
 
         // "clei/window": liga/desliga o bloqueio de prints e da prévia em
         // apps recentes (FLAG_SECURE), conforme a opção nas Configurações.
@@ -65,6 +80,29 @@ class MainActivity : FlutterFragmentActivity() {
                 } else if (call.method == "requestStorage") {
                     requestStorage()
                     result.success(null)
+                } else if (call.method == "webAttach") {
+                    val view = call.argument<Number>("view")!!.toLong()
+                    webView(flutterEngine, view)?.let { WebFiles.attach(it, view) { ev -> bridge.emit(ev) } }
+                    result.success(null)
+                } else if (call.method == "webDownloadBlob") {
+                    val web = webView(flutterEngine, call.argument<Number>("view")!!.toLong())
+                    if (web == null) {
+                        result.error("web", "WEB_GONE", null)
+                    } else {
+                        val report = bridge.report(call.argument<String>("transfer")!!)
+                        val dst = File(call.argument<String>("path")!!)
+                        bridge.run(result) { WebFiles.downloadBlob(web, call.argument<String>("url")!!, dst, report) }
+                    }
+                } else if (call.method == "webPickFiles") {
+                    picking?.success(emptyList<String>())
+                    picking = result
+                    try {
+                        picker.launch(WebFiles.pickIntent(call.argument<List<String>>("accept") ?: emptyList(),
+                            call.argument<Boolean>("multiple") ?: false))
+                    } catch (e: Exception) {
+                        picking = null
+                        result.error("web", e.message ?: e.toString(), null)
+                    }
                 } else {
                     result.notImplemented()
                 }

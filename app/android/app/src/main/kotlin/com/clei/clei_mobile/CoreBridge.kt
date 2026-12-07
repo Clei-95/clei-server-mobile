@@ -37,9 +37,9 @@ class CoreBridge(private val context: Context, messenger: BinaryMessenger) :
     override fun onListen(arguments: Any?, sink: EventChannel.EventSink?) { events = sink }
     override fun onCancel(arguments: Any?) { events = null }
 
-    private fun emit(ev: Map<String, Any?>) = main.post { events?.success(ev) }
+    fun emit(ev: Map<String, Any?>) = main.post { events?.success(ev) }
 
-    private fun <T> run(result: MethodChannel.Result, block: () -> T) {
+    fun <T> run(result: MethodChannel.Result, block: () -> T) {
         pool.execute {
             try {
                 val v = block()
@@ -76,6 +76,10 @@ class CoreBridge(private val context: Context, messenger: BinaryMessenger) :
             }
             "saveToDownloads" -> run(result) {
                 PublicFiles.saveToDownloads(context, java.io.File(call.s("path")), call.s("name"))
+            }
+            "webDownload" -> run(result) {
+                WebFiles.download(call.s("url"), call.s("userAgent"), call.s("referer"), call.s("mime"),
+                    java.io.File(call.s("path")), report(call.s("transfer")))
             }
             "openFile" -> run(result) { PublicFiles.open(context, call.s("uri"), call.s("name")) }
             "status" -> run(result) { Core.status() }
@@ -191,6 +195,8 @@ class CoreBridge(private val context: Context, messenger: BinaryMessenger) :
             return !cancelled.contains(transfer)
         }
     }
+
+    fun report(transfer: String): (Long, Long) -> Boolean = progress(transfer)::onProgress
 
     /** Recebe a saída do shell; segura os eventos até o id da sessão ser conhecido. */
     private inner class TermSink : TerminalSink {
