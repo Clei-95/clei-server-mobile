@@ -26,7 +26,7 @@ class ServerAlerts {
 
   /// Passa para o Android a lista de servidores com alertas (sem senhas).
   static Future<void> sync() async {
-    final list = AppSettings.instance.servers.where((s) => s.alertTopic.isNotEmpty);
+    final list = AppSettings.instance.servers.where((s) => s.alertTopic.isNotEmpty && !s.isDemo);
     final st = AppSettings.instance;
     await CleiCore.instance.alertsConfig(jsonEncode({
       'tailscale': st.useTailscale,

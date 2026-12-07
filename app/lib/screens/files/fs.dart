@@ -37,6 +37,11 @@ class SftpPool {
     return r.id;
   }
 
+  /// O acesso do servidor mudou: a próxima chamada abre uma conexão nova.
+  void forget(ServerConfig s) {
+    _ids.remove(s.id)?.then((id) => _core.sftpClose(id)).catchError((_) {});
+  }
+
   static bool _isConnErr(Object e) {
     final m = e.toString().toLowerCase();
     return m.contains('sessão sftp não encontrada') ||

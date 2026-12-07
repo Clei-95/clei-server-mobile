@@ -59,6 +59,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     for (final m in _settings.explorerTabs) {
       final fs = Fs.byKey(m['fs'] ?? '');
+      // A demonstração não mistura as abas com as dos servidores de verdade.
+      if (widget.server.isDemo && fs?.key != widget.server.id) continue;
+      if (fs is RemoteFs && fs.server.isDemo && !widget.server.isDemo) continue;
       if (fs != null) _tabs.add(ExplorerTab(fs, m['path'] ?? ''));
     }
     final saved = _settings.explorerIndex;
@@ -118,6 +121,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> with WidgetsBindingObse
     final json = '${_tabs.map((t) => '${t.fs.key}|${t.path}').join(',')}#$_index';
     if (json == _lastSaved) return;
     _lastSaved = json;
+    if (widget.server.isDemo) return;
     _settings.explorerTabs = _tabs.map((t) => t.toJson()).toList();
     _settings.explorerIndex = _index;
     _settings.save();

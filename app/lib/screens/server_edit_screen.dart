@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import '../core/core.dart';
 import '../core/service_icons.dart';
 import '../core/settings.dart';
+import '../core/ssh_setup.dart';
 import '../theme.dart';
 import 'discover_services_screen.dart';
 import 'icon_picker_screen.dart';
 import 'lan_scan_screen.dart';
 import '../core/alerts.dart';
+import 'files/fs.dart' show SftpPool;
 import 'server_picker_screen.dart';
+import '../widgets/demo_banner.dart';
 import '../i18n.dart';
 
 /// Cria ou edita um servidor (SSH + serviços web).
@@ -134,6 +137,7 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
     if (_isNew) {
       await settings.addServer(s);
     } else {
+      SftpPool.instance.forget(s); // host, usuário ou senha podem ter mudado
       await settings.save();
     }
     ServerAlerts.sync().catchError((_) {});
@@ -321,23 +325,9 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
     if (ok != true) return;
     setState(() => _installing = true);
     await _syncRoutes();
-    final core = CleiCore.instance;
     try {
-      final (priv, pub) = await core.generateSshKey('${settings.deviceName}@clei-server');
-      final q = "'${pub.trim().replaceAll("'", "'\''")}'";
-      final r = await core.sftpOpen(_target());
-      if (_fingerprint.isEmpty) _fingerprint = r.fingerprint;
-      try {
-        await core.sftpExec(
-            r.id,
-            'umask 077; mkdir -p ~/.ssh && touch ~/.ssh/authorized_keys && chmod 700 ~/.ssh && '
-            'chmod 600 ~/.ssh/authorized_keys && (grep -qxF $q ~/.ssh/authorized_keys || echo $q >> ~/.ssh/authorized_keys)');
-      } finally {
-        core.sftpClose(r.id).catchError((_) {});
-      }
-      // Testa só com a chave nova.
-      final t = await core.sftpOpen(_target(key: priv, password: ''));
-      core.sftpClose(t.id).catchError((_) {});
+      final (priv, fp) = await installSshKey(_target());
+      _fingerprint = fp;
       setState(() => _key.text = priv);
       if (!mounted) return;
       final drop = _pass.text.isNotEmpty &&
@@ -527,6 +517,11 @@ class _ServerEditScreenState extends State<ServerEditScreen> {
 
 /// Fluxo "adicionar servidor": escolhe na tailnet e abre a edição.
 Future<void> addServerFlow(BuildContext context) async {
+  // Só a demonstração aberta, no primeiro uso: volta para o assistente.
+  if (!AppSettings.instance.setupDone && !AppSettings.instance.hasRealServers) {
+    Navigator.popUntil(context, (r) => r.isFirst);
+    return exitDemo();
+  }
   if (!AppSettings.instance.useTailscale) {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => const ServerEditScreen(network: 'local')));
     return;

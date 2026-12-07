@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/clei_logo.dart';
 import '../widgets/update_banner.dart';
 import '../core/updates.dart';
+import '../widgets/demo_banner.dart';
 import '../widgets/hardware_card.dart';
 import 'alerts_screen.dart';
 import 'disk_health_screen.dart';
@@ -58,9 +59,10 @@ class _DashboardState extends State<Dashboard> {
     super.dispose();
   }
 
-  void _onSessions() {
-    if (mounted) setState(() {});
-  }
+  // Adiado: a tela do terminal abre a sessão durante a própria montagem.
+  void _onSessions() => scheduleMicrotask(() {
+        if (mounted) setState(() {});
+      });
 
   void _onSettings() {
     if (!mounted) return;
@@ -147,6 +149,7 @@ class _DashboardState extends State<Dashboard> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           const UpdateBanner(),
+          if (srv.isDemo) const DemoBanner(),
           _ServerCard(
             name: srv.name,
             host: srv.activeHost,
@@ -155,7 +158,7 @@ class _DashboardState extends State<Dashboard> {
             ips: widget.status.ips,
             canSwitch: true,
             onTap: _switchServer,
-            onEdit: () => _open(ServerEditScreen(server: srv)),
+            onEdit: srv.isDemo ? null : () => _open(ServerEditScreen(server: srv)),
           ),
           const SizedBox(height: 20),
           _SectionTitle(tr('Hardware')),
@@ -326,7 +329,8 @@ class _ServerCard extends StatelessWidget {
   final int? ping;
   final List<String> ips;
   final bool canSwitch;
-  final VoidCallback onTap, onEdit;
+  final VoidCallback onTap;
+  final VoidCallback? onEdit;
   const _ServerCard({
     required this.name,
     required this.host,
@@ -394,11 +398,12 @@ class _ServerCard extends StatelessWidget {
                 ),
               ]),
             ),
-            IconButton(
-              icon: Icon(Icons.edit_rounded, size: 20, color: CleiColors.muted),
-              tooltip: tr('Editar servidor'),
-              onPressed: onEdit,
-            ),
+            if (onEdit != null)
+              IconButton(
+                icon: Icon(Icons.edit_rounded, size: 20, color: CleiColors.muted),
+                tooltip: tr('Editar servidor'),
+                onPressed: onEdit,
+              ),
           ]),
         ),
       ),

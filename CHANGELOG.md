@@ -4,6 +4,20 @@ Versões no formato `x.xx.xx` até a 1.0.0 (depois, semver). Cada versão tem o 
 [releases do GitHub](https://github.com/Clei-95/clei-server-mobile/releases).
 *Versions use `x.xx.xx` until 1.0.0 (semver afterwards). APKs are in the GitHub releases.*
 
+## 0.03.00
+
+- **Assistente de primeiro uso**: Tailscale ou rede de casa, escolha da máquina, teste do SSH, chave SSH, serviços e
+  alertas. *First-run wizard.*
+- **Demonstração**: um servidor de mentira para conhecer o app sem configurar nada. *Demo mode with a fake server.*
+- **Backup das configurações** num arquivo cifrado com a sua senha (Argon2id + XChaCha20-Poly1305), com ou sem as
+  senhas e chaves SSH; na importação dá para juntar ou substituir. *Encrypted settings export/import.*
+- **Corrigido**: com "Proteger senhas e chaves com a biometria" ligado, as senhas e chaves SSH se perdiam ao fechar o
+  app. Quem usava a opção pode precisar cadastrá-las de novo.
+  *Fixed: with biometric protection of passwords and keys on, they were lost when the app closed; you may need to enter
+  them again.*
+- **Corrigido**: depois de trocar o endereço de um servidor, os arquivos continuavam na máquina antiga.
+  *Fixed: after changing a server's address, files kept using the old machine.*
+
 ## 0.02.01
 
 - O app se atualiza **só pelo GitHub**; saiu a opção de atualizar por uma pasta do servidor.

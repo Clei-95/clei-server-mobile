@@ -75,6 +75,10 @@ class ServerConfig {
   String network = 'tailnet';
   String lanHost = '';
 
+  /// Servidor de mentira do modo demonstração (ver demo.dart).
+  static const demoHost = 'demo.clei';
+  bool get isDemo => host == demoHost;
+
   /// Só em memória: no modo 'auto', se a última checagem achou o servidor na rede local.
   bool onLan = false;
 
@@ -202,6 +206,9 @@ class AppSettings extends ChangeNotifier {
   bool blockScreenshots = false; // liberado durante o desenvolvimento
   /// Procurar versão nova do app (no GitHub) ao abrir.
   bool updateCheck = true;
+
+  /// Assistente de primeiro uso concluído (ou pulado).
+  bool setupDone = false;
   int lockAfterSeconds = 30;
   String themeMode = 'system'; // system | light | dark
   String language = 'system'; // system | pt | en
@@ -244,49 +251,82 @@ class AppSettings extends ChangeNotifier {
     await save();
   }
 
+  static List<Map<String, String>> _maps(Object? v) => ((v as List?) ?? [])
+      .map((e) => Map<String, String>.from((e as Map).map((k, v) => MapEntry('$k', '$v'))))
+      .toList();
+
+  /// Preferências que valem em qualquer aparelho (também vão no backup).
+  Map<String, dynamic> prefs() => {
+        'controlUrl': controlUrl,
+        'useTailscale': useTailscale,
+        'lockAfterSeconds': lockAfterSeconds,
+        'blockScreenshots': blockScreenshots,
+        'updateCheck': updateCheck,
+        'themeMode': themeMode,
+        'language': language,
+        'terminalFontSize': terminalFontSize,
+        'terminalTheme': terminalTheme,
+        'snippets2': snippets.map((e) => e.toJson()).toList(),
+        'keyBar': keyBar,
+        'volumeUp': volumeUp,
+        'volumeDown': volumeDown,
+        'terminalFont': terminalFont,
+        'bellVibrate': bellVibrate,
+        'autoReconnect': autoReconnect,
+        'bookmarks': bookmarks,
+        'explorerGrid': explorerGrid,
+        'explorerHidden': explorerHidden,
+        'explorerSort': explorerSort,
+      };
+
+  /// Aplica as preferências de [prefs]; o que faltar volta ao padrão.
+  void applyPrefs(Map m) {
+    controlUrl = m['controlUrl'] ?? '';
+    useTailscale = m['useTailscale'] ?? true;
+    lockAfterSeconds = m['lockAfterSeconds'] ?? 30;
+    blockScreenshots = m['blockScreenshots'] ?? false;
+    updateCheck = m['updateCheck'] ?? true;
+    themeMode = m['themeMode'] ?? 'system';
+    language = m['language'] ?? 'system';
+    terminalFontSize = (m['terminalFontSize'] as num?)?.toDouble() ?? 13;
+    terminalTheme = m['terminalTheme'] ?? 'auto';
+    if (m['snippets2'] is List) {
+      snippets = (m['snippets2'] as List).map((e) => Snippet.fromJson(e as Map)).toList();
+    } else if (m['snippets'] is List) {
+      snippets = (m['snippets'] as List).cast<String>().map(Snippet.new).toList();
+    }
+    if (m['keyBar'] is List) keyBar = List<String>.from(m['keyBar'] as List);
+    volumeUp = m['volumeUp'] ?? 'esc';
+    volumeDown = m['volumeDown'] ?? 'ctrl';
+    terminalFont = m['terminalFont'] ?? 'CascadiaMono';
+    bellVibrate = m['bellVibrate'] ?? true;
+    autoReconnect = m['autoReconnect'] ?? true;
+    bookmarks = _maps(m['bookmarks']);
+    explorerGrid = m['explorerGrid'] ?? false;
+    explorerHidden = m['explorerHidden'] ?? false;
+    explorerSort = m['explorerSort'] ?? 'name';
+  }
+
   Future<void> load() async {
     final raw = await _storage.read(key: 'settings');
     if (raw != null) {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       deviceName = m['deviceName'] ?? deviceName;
-      controlUrl = m['controlUrl'] ?? controlUrl;
-      useTailscale = m['useTailscale'] ?? true;
-      lockAfterSeconds = m['lockAfterSeconds'] ?? lockAfterSeconds;
+      applyPrefs(m);
       biometricEnabled = m['biometricEnabled'] ?? false;
       vaultEnabled = m['vaultEnabled'] ?? false;
-      blockScreenshots = m['blockScreenshots'] ?? false;
-      updateCheck = m['updateCheck'] ?? true;
-      themeMode = m['themeMode'] ?? 'system';
-      language = m['language'] ?? 'system';
-      terminalFontSize = (m['terminalFontSize'] as num?)?.toDouble() ?? 13;
-      terminalTheme = m['terminalTheme'] ?? 'auto';
-      if (m['snippets2'] is List) {
-        snippets = (m['snippets2'] as List).map((e) => Snippet.fromJson(e as Map)).toList();
-      } else if (m['snippets'] is List) {
-        snippets = (m['snippets'] as List).cast<String>().map(Snippet.new).toList();
-      }
-      if (m['keyBar'] is List) keyBar = (m['keyBar'] as List).cast<String>();
-      volumeUp = m['volumeUp'] ?? 'esc';
-      volumeDown = m['volumeDown'] ?? 'ctrl';
-      terminalFont = m['terminalFont'] ?? 'CascadiaMono';
-      bellVibrate = m['bellVibrate'] ?? true;
-      autoReconnect = m['autoReconnect'] ?? true;
+      setupDone = m['setupDone'] ?? false;
       activeId = m['activeId'];
-      List<Map<String, String>> maps(Object? v) => ((v as List?) ?? [])
-          .map((e) => Map<String, String>.from((e as Map).map((k, v) => MapEntry('$k', '$v'))))
-          .toList();
-      explorerTabs = maps(m['explorerTabs']);
+      explorerTabs = _maps(m['explorerTabs']);
       explorerIndex = m['explorerIndex'] ?? 0;
-      bookmarks = maps(m['bookmarks']);
-      explorerGrid = m['explorerGrid'] ?? false;
-      explorerHidden = m['explorerHidden'] ?? false;
-      explorerSort = m['explorerSort'] ?? 'name';
       servers = ((m['servers'] as List?) ?? [])
           .map((e) => ServerConfig.fromJson(Map<String, dynamic>.from(e)))
           .toList();
       if (m.containsKey('serverHost') && servers.isEmpty) {
         await _migrateSingleServer(m);
       }
+      // Quem já usava o app antes do assistente não passa por ele.
+      if (hasRealServers) setupDone = true;
     }
     for (final s in servers) {
       if (vaultEnabled) {
@@ -386,31 +426,13 @@ class AppSettings extends ChangeNotifier {
       key: 'settings',
       value: jsonEncode({
         'deviceName': deviceName,
-        'controlUrl': controlUrl,
-        'useTailscale': useTailscale,
-        'lockAfterSeconds': lockAfterSeconds,
+        ...prefs(),
         'biometricEnabled': biometricEnabled,
         'vaultEnabled': vaultEnabled,
-        'blockScreenshots': blockScreenshots,
-        'updateCheck': updateCheck,
+        'setupDone': setupDone,
         'activeId': activeId,
-        'themeMode': themeMode,
-        'language': language,
-        'terminalFontSize': terminalFontSize,
-        'terminalTheme': terminalTheme,
-        'snippets2': snippets.map((e) => e.toJson()).toList(),
-        'keyBar': keyBar,
-        'volumeUp': volumeUp,
-        'volumeDown': volumeDown,
-        'terminalFont': terminalFont,
-        'bellVibrate': bellVibrate,
-        'autoReconnect': autoReconnect,
         'explorerTabs': explorerTabs,
         'explorerIndex': explorerIndex,
-        'bookmarks': bookmarks,
-        'explorerGrid': explorerGrid,
-        'explorerHidden': explorerHidden,
-        'explorerSort': explorerSort,
         'servers': servers.map((s) => s.toJson()).toList(),
       }),
     );
@@ -424,9 +446,6 @@ class AppSettings extends ChangeNotifier {
           await _storage.write(key: 'vault_${s.id}', value: blob);
           _vaultBlobs[s.id] = blob;
           await _storage.delete(key: 'secret_${s.id}');
-    await _storage.delete(key: 'vault_${s.id}');
-    _vaultBlobs.remove(s.id);
-    _savedSecrets.remove(s.id);
         } else {
           await _storage.write(key: 'secret_${s.id}', value: json);
         }
@@ -443,12 +462,37 @@ class AppSettings extends ChangeNotifier {
     await save();
   }
 
+  Future<void> _forget(ServerConfig s) async {
+    await _storage.delete(key: 'secret_${s.id}');
+    await _storage.delete(key: 'vault_${s.id}');
+    _vaultBlobs.remove(s.id);
+    _savedSecrets.remove(s.id);
+  }
+
+  /// Troca a lista de servidores (importação), esquecendo as senhas dos que saíram.
+  Future<void> replaceServers(List<ServerConfig> list, {String? active}) async {
+    final keep = {for (final s in list) s.id};
+    final gone = servers.where((s) => !keep.contains(s.id)).toList();
+    servers = list;
+    if (active != null && keep.contains(active)) activeId = active;
+    if (!keep.contains(activeId)) activeId = list.isEmpty ? null : list.first.id;
+    await save();
+    for (final s in gone) {
+      await _forget(s);
+    }
+  }
+
   Future<void> removeServer(ServerConfig s) async {
     servers.removeWhere((x) => x.id == s.id);
-    await _storage.delete(key: 'secret_${s.id}');
+    await _forget(s);
     if (activeId == s.id) activeId = servers.isEmpty ? null : servers.first.id;
     await save();
   }
+
+  bool get hasRealServers => servers.any((s) => !s.isDemo);
+
+  /// Só entra na tailnet sozinho depois que a pessoa passou pelo primeiro uso.
+  bool get autoConnect => useTailscale && (setupDone || hasRealServers);
 
   /// Salva o fingerprint do servidor no primeiro acesso (TOFU).
   Future<void> trustFingerprint(ServerConfig s, String fp) async {

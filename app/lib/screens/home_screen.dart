@@ -10,6 +10,7 @@ import '../widgets/clei_logo.dart';
 import 'dashboard.dart';
 import 'diagnostics_screen.dart';
 import 'settings_screen.dart';
+import 'setup_screen.dart';
 import '../i18n.dart';
 
 /// Conecta à tailnet e mostra o painel quando estiver conectado.
@@ -29,6 +30,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool _crashed = false;
   late bool _useTs = _settings.useTailscale;
+
+  /// Primeiro uso: mostra o assistente no lugar do painel.
+  late bool _setup = _needsSetup;
+  bool get _needsSetup => !_settings.setupDone && _settings.servers.isEmpty;
+  bool get _demo => _settings.active?.isDemo ?? false;
 
   @override
   void initState() {
@@ -52,21 +58,31 @@ class _HomeScreenState extends State<HomeScreen> {
     final crashed = await _core.hadCrash();
     if (crashed) {
       setState(() => _crashed = true);
-    } else if (_settings.useTailscale) {
+    } else if (_settings.autoConnect) {
       _connect();
     }
   }
 
   /// Tailscale ligado/desligado nas Configurações.
   void _onSettings() {
-    if (_settings.useTailscale == _useTs) return;
+    // Saiu da demonstração sem ter nenhum servidor: volta ao assistente.
+    if (!_setup && _needsSetup) _setup = true;
+    if (_settings.useTailscale == _useTs) {
+      if (mounted) setState(() {});
+      return;
+    }
     _useTs = _settings.useTailscale;
     if (_useTs) {
-      _connect();
+      if (!_setup) _connect(); // no assistente, é ele quem conecta
     } else {
       _core.stop().then((_) => _poll());
     }
     if (mounted) setState(() {});
+  }
+
+  void _setupDone() {
+    setState(() => _setup = false);
+    if (_settings.autoConnect) _connect();
   }
 
   Future<void> _useLocalOnly() async {
@@ -109,11 +125,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_setup && !_crashed) return SetupScreen(onDone: _setupDone);
     return Scaffold(
       appBar: AppBar(
         title: const CleiWordmark(size: 30),
         actions: [
-          _StatusPill(_status, local: !_settings.useTailscale),
+          if (!_demo) _StatusPill(_status, local: !_settings.useTailscale),
           IconButton(
             icon: const Icon(Icons.tune_rounded),
             tooltip: tr('Configurações'),
@@ -123,7 +140,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 350),
-        child: !_settings.useTailscale
+        child: _demo
+            ? const Dashboard(key: ValueKey('dash-demo'), status: NetStatus('Demo'))
+            : !_settings.useTailscale
             ? const Dashboard(key: ValueKey('dash-local'), status: NetStatus('Local'))
             : _status.running || (_hasLocalServers && !_needsLogin && !_crashed)
                 ? Dashboard(key: const ValueKey('dash'), status: _status)
@@ -160,7 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onPressed: () async {
             await _core.clearDiagnostics();
             setState(() => _crashed = false);
-            _connect();
+            if (_settings.autoConnect) _connect();
           },
           child: Text(tr('Limpar e conectar mesmo assim')),
         ),

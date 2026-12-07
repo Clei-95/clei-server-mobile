@@ -100,8 +100,9 @@ class TerminalSessions extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _syncService() {
-    _core.terminalService(sessions.length).catchError((_) {});
-    if (sessions.isNotEmpty && !_askedNotif) {
+    final real = sessions.where((s) => !s.server.isDemo).length; // a demonstração não precisa do serviço
+    _core.terminalService(real).catchError((_) {});
+    if (real > 0 && !_askedNotif) {
       _askedNotif = true;
       _core.requestNotifications().catchError((_) {});
     }

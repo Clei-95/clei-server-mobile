@@ -135,6 +135,13 @@ class IconLibrary {
     return 'file:$id';
   }
 
+  /// Regrava uma imagem própria vinda de um backup, com o mesmo nome.
+  Future<void> restoreCustom(String icon, Uint8List bytes) async {
+    if (!icon.startsWith('file:')) return;
+    await fileFor(icon)?.writeAsBytes(bytes, flush: true);
+    changed.value++;
+  }
+
   static Future<Uint8List> _get(String url) async {
     final c = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     try {

@@ -47,14 +47,17 @@ no servidor pelo Wi-Fi.
 - **Idiomas**: português e inglês, seguindo o idioma do celular (ou escolhido nas Configurações).
 - **Rede local**: cada servidor conecta pelo Tailscale, direto pela rede de casa ou no automático (em casa direto,
   fora de casa pela tailnet), com busca de máquinas na rede do Wi-Fi.
+- **Backup das configurações** num arquivo cifrado com a sua senha, para trocar de celular.
+- **Demonstração**: um servidor de mentira para conhecer o app antes de configurar.
 
 O que vem por aí: [ROADMAP.md](ROADMAP.md) · o que mudou: [CHANGELOG.md](CHANGELOG.md).
 
 ### Instalar
 
 Baixe o `clei-server-x.xx.xx.apk` da [última release](https://github.com/Clei-95/clei-server-mobile/releases/latest)
-e instale no Android (8.0 ou mais novo). Na primeira abertura, faça login no Tailscale (ou use uma auth key) e escolha
-a máquina da tailnet, ou toque em **Usar só a rede local** e procure o servidor no Wi-Fi. Depois disso o app se atualiza sozinho.
+e instale no Android (8.0 ou mais novo). Na primeira abertura, um assistente
+ajuda a conectar (pelo Tailscale ou só pela rede de casa), testa o SSH e, se você quiser, cria a chave. Para só conhecer
+o app, toque em **Ver demonstração**. Depois, as versões novas chegam pelo próprio app.
 
 ### Como funciona
 
@@ -125,14 +128,17 @@ server over Wi-Fi.
 - **Languages**: Portuguese and English, following the phone's language (or chosen in Settings).
 - **Local network**: each server connects over Tailscale, directly over your home network, or automatically (direct
   at home, tailnet when away), with a scan for machines on the Wi-Fi network.
+- **Settings backup** in a file encrypted with your password, for moving to a new phone.
+- **Demo**: a fake server to get to know the app before setting anything up.
 
 What's next: [ROADMAP.md](ROADMAP.md) · what changed: [CHANGELOG.md](CHANGELOG.md).
 
 ### Install
 
 Download `clei-server-x.xx.xx.apk` from the [latest release](https://github.com/Clei-95/clei-server-mobile/releases/latest)
-and install it on Android (8.0 or newer). On first launch, log in to Tailscale (or use an auth key) and pick the
-tailnet machine, or tap **Use local network only** and find the server on your Wi-Fi. From then on the app updates itself.
+and install it on Android (8.0 or newer). On first launch, a wizard helps you
+connect (over Tailscale or your home network only), tests SSH and can create a key for you. Just looking around? Tap
+**Try the demo**. After that, new versions arrive through the app itself.
 
 ### How it works
 

@@ -8,6 +8,8 @@ import '../theme.dart';
 import '../widgets/clei_logo.dart';
 import '../widgets/update_banner.dart';
 import '../version.dart';
+import '../widgets/demo_banner.dart';
+import 'backup_screen.dart';
 import 'diagnostics_screen.dart';
 import 'server_edit_screen.dart';
 import '../i18n.dart';
@@ -162,12 +164,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         _section(tr('Servidores')),
-        if (s.servers.isEmpty)
+        if (!s.hasRealServers)
           Padding(
             padding: EdgeInsets.only(bottom: 8),
             child: Text(tr('Nenhum servidor ainda.'), style: TextStyle(color: CleiColors.muted)),
           ),
-        for (final srv in s.servers)
+        for (final srv in s.servers.where((x) => !x.isDemo))
           Card(
             margin: const EdgeInsets.only(bottom: 8),
             clipBehavior: Clip.antiAlias,
@@ -286,6 +288,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             label: Text(tr('Sair da tailnet'), style: TextStyle(color: CleiColors.bad)),
           ),
         ],
+        _section(tr('Backup')),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.save_rounded),
+          title: Text(tr('Exportar ou importar')),
+          subtitle: Text(tr('Servidores e preferências num arquivo cifrado'), style: const TextStyle(fontSize: 12)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupScreen())),
+        ),
         _section(tr('Atualizações')),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -302,6 +313,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: Text(tr('No máximo a cada 3 horas'), style: TextStyle(fontSize: 12)),
           value: s.updateCheck,
           onChanged: (v) => setState(() => s.updateCheck = v),
+        ),
+        _section(tr('Demonstração')),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.science_rounded),
+          title: Text((active?.isDemo ?? false) ? tr('Sair da demonstração') : tr('Ver demonstração')),
+          subtitle: Text(tr('Um servidor de mentira para conhecer o app'), style: const TextStyle(fontSize: 12)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () async {
+            final nav = Navigator.of(context);
+            await ((active?.isDemo ?? false) ? exitDemo() : startDemo());
+            nav.popUntil((r) => r.isFirst);
+          },
         ),
         _section(tr('Diagnóstico')),
         ListTile(

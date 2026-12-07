@@ -160,6 +160,9 @@ class CoreBridge(private val context: Context, messenger: BinaryMessenger) :
             }
             "dockerStats" -> run(result) { Core.dockerStats(call.l("id"), call.s("ids")) }
 
+            "backupEncrypt" -> run(result) { Core.backupEncrypt(call.s("data"), call.s("password")) }
+            "backupDecrypt" -> run(result) { Core.backupDecrypt(call.s("data"), call.s("password")) }
+
             "generateSshKey" -> run(result) { Core.generateSSHKey(call.s("comment")) }
 
             "cacheFilePath" -> run(result) {

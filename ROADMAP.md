@@ -20,11 +20,11 @@ O app já tem recursos de sobra; até a 1.0.0 o foco é ficar **confiável, fác
 
 ## 0.03 · Primeira experiência / First run
 
-- [ ] Assistente de primeiro uso: Tailscale ou rede local → máquina → teste do SSH → chave → serviços e alertas
+- [x] Assistente de primeiro uso: Tailscale ou rede local → máquina → teste do SSH → chave → serviços e alertas
   *First-run wizard*
-- [ ] Modo demonstração (servidor de mentira) para conhecer o app e para prints de loja
+- [x] Modo demonstração (servidor de mentira) para conhecer o app e para prints de loja
   *Demo mode*
-- [ ] Exportar/importar configurações (cifrado) / *Encrypted settings export/import*
+- [x] Exportar/importar configurações (cifrado) / *Encrypted settings export/import*
 
 ## 0.04 · Recursos que faltam / Missing features
 

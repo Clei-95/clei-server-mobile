@@ -29,7 +29,10 @@ class _HardwareCardState extends State<HardwareCard> {
   void initState() {
     super.initState();
     _stats = _last[widget.server.id];
-    _poll();
+    // Depois do primeiro quadro: _poll consulta a rota, que não existe no initState.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _poll();
+    });
     _timer = Timer.periodic(const Duration(seconds: 5), (_) => _poll());
   }
 

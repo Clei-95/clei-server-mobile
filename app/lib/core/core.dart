@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import '../i18n.dart';
+import 'demo.dart';
 
 /// Traduz erros comuns do SSH/rede para mensagens claras.
 String friendlyError(Object e) {
@@ -25,6 +26,9 @@ String friendlyError(Object e) {
   if (l.contains('não conectado à tailnet')) return tr('Não conectado à tailnet');
   if (l.contains('chave privada inválida')) return tr('Chave privada inválida.\n({0})', [m]);
   if (l.contains('sessão encerrada')) return tr('Sessão encerrada');
+  if (m.contains('BACKUP_PASSWORD')) return tr('Senha errada (ou o arquivo foi alterado).');
+  if (m.contains('BACKUP_NEWER')) return tr('Este backup foi feito por uma versão mais nova do app. Atualize o app e tente de novo.');
+  if (m.contains('BACKUP_INVALID')) return tr('Este arquivo não é um backup do Clei Server.');
   return m;
 }
 
@@ -97,16 +101,37 @@ class RemoteFile {
         modTime = DateTime.fromMillisecondsSinceEpoch((m['modTime'] as num).toInt() * 1000);
 }
 
+/// Canal para o núcleo Go; as chamadas ao servidor da demonstração vão para o [DemoServer].
+class _CoreChannel {
+  static const _m = MethodChannel('clei/core');
+  const _CoreChannel();
+
+  Future<T?> invokeMethod<T>(String method, [Map<String, dynamic>? args]) async {
+    if (!DemoServer.instance.handles(method, args)) return _m.invokeMethod<T>(method, args);
+    return await DemoServer.instance.call(method, args!) as T?;
+  }
+
+  Future<Map<K, V>?> invokeMapMethod<K, V>(String method, [Map<String, dynamic>? args]) async =>
+      (await invokeMethod<Map>(method, args))?.cast<K, V>();
+
+  Future<List<T>?> invokeListMethod<T>(String method, [Map<String, dynamic>? args]) async =>
+      (await invokeMethod<List>(method, args))?.cast<T>();
+}
+
 /// Acesso ao núcleo Go (tsnet + SSH + SFTP + proxy) via platform channels.
 class CleiCore {
   CleiCore._();
   static final instance = CleiCore._();
 
-  static const _m = MethodChannel('clei/core');
+  static const _m = _CoreChannel();
   static const _e = EventChannel('clei/events');
 
-  late final Stream<Map> events =
-      _e.receiveBroadcastStream().map((e) => Map<String, dynamic>.from(e as Map)).asBroadcastStream();
+  late final Stream<Map> events = () {
+    final c = StreamController<Map>.broadcast();
+    _e.receiveBroadcastStream().listen((e) => c.add(Map<String, dynamic>.from(e as Map)), onError: c.addError);
+    DemoServer.instance.events.listen(c.add);
+    return c.stream;
+  }();
 
   // ---- Tailnet ----
   Future<void> start({required String hostname, String authKey = '', String controlUrl = ''}) =>
@@ -279,6 +304,12 @@ class CleiCore {
     final m = jsonDecode((await _m.invokeMethod<String>('generateSshKey', {'comment': comment}))!) as Map;
     return (m['private'] as String, m['public'] as String);
   }
+
+  // ---- Backup das configurações ----
+  Future<String> backupEncrypt(String data, String password) async =>
+      (await _m.invokeMethod<String>('backupEncrypt', {'data': data, 'password': password}))!;
+  Future<String> backupDecrypt(String file, String password) async =>
+      (await _m.invokeMethod<String>('backupDecrypt', {'data': file, 'password': password}))!;
 
   // ---- Segundo plano / teclas de volume ----
   Future<void> terminalService(int count) => _window.invokeMethod('terminalService', {'count': count});
